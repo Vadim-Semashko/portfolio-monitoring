@@ -17,6 +17,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     @EntityGraph(attributePaths = {"portfolio", "manager"})
     List<Project> findByManagerId(Long managerId);
 
+    boolean existsByManagerId(Long managerId);
+
     @EntityGraph(attributePaths = {"portfolio", "manager"})
     List<Project> findByStatus(ProjectStatus status);
 

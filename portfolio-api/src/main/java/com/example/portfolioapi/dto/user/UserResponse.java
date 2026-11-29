@@ -5,7 +5,7 @@ public record UserResponse(
         String username,
         String fullName,
         String email,
-        String role,
+        UserRole role,
         boolean active
 ) {
 }

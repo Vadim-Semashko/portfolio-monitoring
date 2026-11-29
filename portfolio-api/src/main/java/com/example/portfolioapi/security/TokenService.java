@@ -1,8 +1,8 @@
 package com.example.portfolioapi.security;
 
+import com.example.portfolioapi.dto.auth.TokenResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -22,8 +22,7 @@ public class TokenService {
     public TokenService(
             JwtEncoder jwtEncoder,
             @Value("${app.jwt.issuer}") String issuer,
-            @Value("${app.jwt.expiration-minutes}")
-            long expirationMinutes
+            @Value("${app.jwt.expiration-minutes}") long expirationMinutes
     ) {
         this.jwtEncoder = jwtEncoder;
         this.issuer = issuer;
@@ -31,9 +30,7 @@ public class TokenService {
     }
 
     public TokenResponse generateToken(String username) {
-
         Instant now = Instant.now();
-
         Instant expiresAt = now.plus(Duration.ofMinutes(expirationMinutes));
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -43,19 +40,9 @@ public class TokenService {
                 .expiresAt(expiresAt)
                 .build();
 
-        JwsHeader header = JwsHeader
-                .with(MacAlgorithm.HS256)
-                .build();
-
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
-        return new TokenResponse(token, "Bearer", expirationMinutes * 60);
-    }
-
-    public record TokenResponse(
-            String accessToken,
-            String tokenType,
-            long expiresIn
-    ) {
+        return new TokenResponse(token, "Bearer", Duration.between(now, expiresAt).toSeconds());
     }
 }

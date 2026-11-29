@@ -1,5 +1,8 @@
 package com.example.portfolioapi.controller;
 
+import com.example.portfolioapi.dto.auth.CurrentUserResponse;
+import com.example.portfolioapi.dto.auth.TokenResponse;
+import com.example.portfolioapi.dto.user.UserRole;
 import com.example.portfolioapi.security.TokenService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -12,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -25,32 +27,26 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> getCurrentUser(Authentication authentication) {
-        List<String> roles = authentication.getAuthorities()
+    public CurrentUserResponse getCurrentUser(Authentication authentication) {
+        List<UserRole> roles = authentication.getAuthorities()
                 .stream()
                 .map(GrantedAuthority::getAuthority)
                 .filter(authority -> authority.startsWith("ROLE_"))
-                .map(authority -> authority.substring(5))
+                .map(authority -> UserRole.valueOf(authority.substring("ROLE_".length())))
                 .toList();
 
-        return Map.of(
-                "username", authentication.getName(),
-                "roles", roles
-        );
-    }
-
-    @GetMapping("/admin-check")
-    public String adminCheck() {
-        return "Administrator access granted";
+        return new CurrentUserResponse(authentication.getName(), roles);
     }
 
     @PostMapping("/token")
-    public TokenService.TokenResponse issueToken(Authentication authentication) {
+    public TokenResponse issueToken(Authentication authentication) {
         if (!(authentication instanceof UsernamePasswordAuthenticationToken)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Для получения токена требуется вход по паролю");
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Для получения токена требуется Basic Authentication"
+            );
         }
 
         return tokenService.generateToken(authentication.getName());
     }
-
 }

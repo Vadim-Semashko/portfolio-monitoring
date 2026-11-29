@@ -14,6 +14,8 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
     @EntityGraph(attributePaths = "manager")
     List<Portfolio> findAllBy();
 
+    boolean existsByManagerId(Long managerId);
+
     @Override
     @EntityGraph(attributePaths = "manager")
     Optional<Portfolio> findById(Long id);
