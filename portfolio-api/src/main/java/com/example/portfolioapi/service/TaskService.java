@@ -2,6 +2,7 @@ package com.example.portfolioapi.service;
 
 import com.example.portfolioapi.dto.task.CreateTaskRequest;
 import com.example.portfolioapi.dto.task.TaskResponse;
+import com.example.portfolioapi.dto.task.UpdateTaskRequest;
 import com.example.portfolioapi.entity.ProjectPlan;
 import com.example.portfolioapi.entity.Task;
 import com.example.portfolioapi.repository.ProjectPlanRepository;
@@ -37,19 +38,19 @@ public class TaskService {
 
     @Transactional
     public TaskResponse createTask(Long planId, CreateTaskRequest request, String username) {
+        ProjectPlan planReference = planRepository.findById(planId)
+                .orElseThrow(this::planNotFound);
+
+        accessService.requireManageAccess(planReference.getProject().getId(), username);
+
         ProjectPlan plan = planRepository.findByIdForUpdate(planId)
                 .orElseThrow(this::planNotFound);
 
-        accessService.requireManageAccess(plan.getProject().getId(), username);
-
-        if (request.plannedEndDate().isBefore(request.plannedStartDate())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректные сроки работы");
-        }
-
-        if (request.plannedStartDate().isBefore(plan.getPlannedStartDate())
-                || request.plannedEndDate().isAfter(plan.getPlannedEndDate())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Сроки работы выходят за границы плана");
-        }
+        validateTaskDates(
+                request.plannedStartDate(),
+                request.plannedEndDate(),
+                plan
+        );
 
         Task task = new Task(
                 plan,
@@ -61,11 +62,7 @@ public class TaskService {
         );
 
         Task savedTask = taskRepository.saveAndFlush(task);
-
-        BigDecimal totalCost = taskRepository.sumPlannedCostByPlanId(planId);
-
-        plan.setBudget(totalCost != null ? totalCost : BigDecimal.ZERO);
-
+        recalculateBudget(plan);
         projectStatusService.recalculateStatus(plan.getProject().getId());
 
         return toResponse(savedTask);
@@ -84,8 +81,62 @@ public class TaskService {
                 .toList();
     }
 
+    @Transactional
+    public TaskResponse updateTask(Long taskId, UpdateTaskRequest request, String username) {
+        Task taskReference = taskRepository.findById(taskId)
+                .orElseThrow(this::taskNotFound);
+
+        Long projectId = taskReference.getPlan().getProject().getId();
+        Long planId = taskReference.getPlan().getId();
+
+        accessService.requireManageAccess(projectId, username);
+
+        ProjectPlan plan = planRepository.findByIdForUpdate(planId)
+                .orElseThrow(this::planNotFound);
+
+        Task task = taskRepository.findByIdForUpdate(taskId)
+                .orElseThrow(this::taskNotFound);
+
+        validateTaskDates(request.plannedStartDate(), request.plannedEndDate(), plan);
+
+        task.setName(request.name());
+        task.setDescription(request.description());
+        task.setPlannedStartDate(request.plannedStartDate());
+        task.setPlannedEndDate(request.plannedEndDate());
+        task.setPlannedCost(request.plannedCost());
+
+        Task savedTask = taskRepository.saveAndFlush(task);
+        recalculateBudget(plan);
+
+        return toResponse(savedTask);
+    }
+
+    private void validateTaskDates(
+            java.time.LocalDate plannedStartDate,
+            java.time.LocalDate plannedEndDate,
+            ProjectPlan plan
+    ) {
+        if (plannedEndDate.isBefore(plannedStartDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректные сроки работы");
+        }
+
+        if (plannedStartDate.isBefore(plan.getPlannedStartDate())
+                || plannedEndDate.isAfter(plan.getPlannedEndDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Сроки работы выходят за границы плана");
+        }
+    }
+
+    private void recalculateBudget(ProjectPlan plan) {
+        BigDecimal totalCost = taskRepository.sumPlannedCostByPlanId(plan.getId());
+        plan.setBudget(totalCost != null ? totalCost : BigDecimal.ZERO);
+    }
+
     private ResponseStatusException planNotFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "План проекта не найден");
+    }
+
+    private ResponseStatusException taskNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Работа не найдена");
     }
 
     private TaskResponse toResponse(Task task) {

@@ -17,4 +17,8 @@ public interface ProjectPlanRepository extends JpaRepository<ProjectPlan, Long> 
     @Query("SELECT p FROM ProjectPlan p WHERE p.id = :id")
     Optional<ProjectPlan> findByIdForUpdate(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProjectPlan p WHERE p.project.id = :projectId")
+    Optional<ProjectPlan> findByProjectIdForUpdate(@Param("projectId") Long projectId);
+
 }
