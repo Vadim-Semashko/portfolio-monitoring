@@ -1,4 +1,3 @@
-
 package com.example.portfolioapi.service;
 
 import com.example.portfolioapi.dto.evm.EarnedValueResponse;
@@ -55,7 +54,7 @@ public class EarnedValueService {
 
     @Transactional
     public EarnedValueResponse calculate(Long projectId, LocalDate reportDate, String username) {
-        Project project = accessService.requireViewAccess(projectId, username);
+        Project project = accessService.requireCalculationAccess(projectId, username);
 
         if (reportDate.isBefore(project.getStartDate())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Отчётная дата раньше начала проекта");

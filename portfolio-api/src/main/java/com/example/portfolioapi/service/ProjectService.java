@@ -3,6 +3,7 @@ package com.example.portfolioapi.service;
 import com.example.portfolioapi.dto.common.PageResponse;
 import com.example.portfolioapi.dto.project.CreateProjectRequest;
 import com.example.portfolioapi.dto.project.ProjectResponse;
+import com.example.portfolioapi.dto.project.TransferProjectRequest;
 import com.example.portfolioapi.entity.Portfolio;
 import com.example.portfolioapi.entity.Project;
 import com.example.portfolioapi.entity.ProjectStatus;
@@ -44,39 +45,29 @@ public class ProjectService {
     }
 
     @Transactional
-    public ProjectResponse createProject(CreateProjectRequest request, String username) {
+    public ProjectResponse createProject(Long portfolioId, CreateProjectRequest request, String username) {
         User currentUser = getActiveUser(username);
+        requirePortfolioManager(currentUser);
 
-        if (!hasRole(currentUser, PORTFOLIO_MANAGER)) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Создавать проекты может только руководитель портфеля"
-            );
-        }
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> notFound("Портфель не найден"));
 
-        Portfolio portfolio = portfolioRepository.findById(request.portfolioId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Портфель не найден"));
-
-        if (!portfolio.getManager().getId().equals(currentUser.getId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Портфель не найден");
-        }
+        requirePortfolioOwnership(currentUser, portfolio);
 
         User manager = userRepository.findById(request.managerId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Руководитель проекта не найден"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Руководитель проекта не найден"
+                ));
 
         if (!manager.isActive() || !hasRole(manager, PROJECT_MANAGER)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Выбранный пользователь не может руководить проектом"
+                    "Выбранный пользователь не является активным руководителем проекта"
             );
         }
 
-        if (request.endDate().isBefore(request.startDate())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Дата завершения не может быть раньше даты начала"
-            );
-        }
+        validateProjectDates(request);
 
         Project project = new Project(
                 portfolio,
@@ -87,24 +78,106 @@ public class ProjectService {
                 request.endDate()
         );
 
-        return toResponse(projectRepository.save(project));
+        return toResponse(projectRepository.saveAndFlush(project));
+    }
+
+    @Transactional
+    public ProjectResponse transferProject(
+            Long projectId,
+            TransferProjectRequest request,
+            String username
+    ) {
+        User currentUser = getActiveUser(username);
+        requirePortfolioManager(currentUser);
+
+        Project project = projectRepository.findByIdForUpdate(projectId)
+                .orElseThrow(() -> notFound("Проект не найден"));
+
+        requirePortfolioOwnership(currentUser, project.getPortfolio());
+
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw conflict("Отменённый проект нельзя переносить в другой портфель");
+        }
+
+        Portfolio targetPortfolio = portfolioRepository.findById(request.targetPortfolioId())
+                .orElseThrow(() -> notFound("Целевой портфель не найден"));
+
+        requirePortfolioOwnership(currentUser, targetPortfolio);
+
+        if (project.getPortfolio().getId().equals(targetPortfolio.getId())) {
+            throw conflict("Проект уже находится в выбранном портфеле");
+        }
+
+        project.setPortfolio(targetPortfolio);
+
+        return toResponse(projectRepository.saveAndFlush(project));
+    }
+
+    @Transactional
+    public ProjectResponse cancelProject(Long projectId, String username) {
+        User currentUser = getActiveUser(username);
+        requirePortfolioManager(currentUser);
+
+        Project project = projectRepository.findByIdForUpdate(projectId)
+                .orElseThrow(() -> notFound("Проект не найден"));
+
+        requirePortfolioOwnership(currentUser, project.getPortfolio());
+
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw conflict("Проект уже отменён");
+        }
+
+        if (project.getStatus() == ProjectStatus.COMPLETED) {
+            throw conflict("Завершённый проект нельзя отменить");
+        }
+
+        project.setStatus(ProjectStatus.CANCELLED);
+        return toResponse(projectRepository.saveAndFlush(project));
     }
 
     @Transactional(readOnly = true)
-    public List<ProjectResponse> getProjects(String username) {
+    public PageResponse<ProjectResponse> getProjects(
+            String username,
+            String search,
+            Long portfolioId,
+            Long managerId,
+            ProjectStatus status,
+            int page,
+            int size,
+            List<String> sortParameters
+    ) {
         User user = getActiveUser(username);
         String role = user.getRole().getName();
 
-        List<Project> projects = switch (role) {
-            case PORTFOLIO_MANAGER -> projectRepository.findByPortfolioManagerId(user.getId());
-            case PROJECT_MANAGER -> projectRepository.findByManagerId(user.getId());
-            default -> throw new ResponseStatusException(
+        Long portfolioManagerId = null;
+        Long projectManagerId = null;
+
+        if (PORTFOLIO_MANAGER.equals(role)) {
+            portfolioManagerId = user.getId();
+        } else if (PROJECT_MANAGER.equals(role)) {
+            projectManagerId = user.getId();
+        } else {
+            throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Администратор не имеет доступа к данным проектов"
             );
-        };
+        }
 
-        return projects.stream().map(this::toResponse).toList();
+        Pageable pageable = PageRequest.of(page, size, buildProjectSort(sortParameters));
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+
+        Page<ProjectResponse> result = projectRepository.findAccessibleProjects(
+                        portfolioManagerId,
+                        projectManagerId,
+                        normalizedSearch,
+                        portfolioId,
+                        managerId,
+                        status,
+                        pageable
+                )
+                .map(this::toResponse);
+
+        return PageResponse.from(result);
     }
 
     @Transactional(readOnly = true)
@@ -119,10 +192,10 @@ public class ProjectService {
         }
 
         Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Проект не найден"));
+                .orElseThrow(() -> notFound("Проект не найден"));
 
         if (!canViewProject(user, project)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Проект не найден");
+            throw notFound("Проект не найден");
         }
 
         return toResponse(project);
@@ -140,20 +213,12 @@ public class ProjectService {
             List<String> sortParameters
     ) {
         User user = getActiveUser(username);
-
-        if (!PORTFOLIO_MANAGER.equals(user.getRole().getName())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Состав портфеля доступен только руководителю портфеля"
-            );
-        }
+        requirePortfolioManager(user);
 
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Портфель не найден"));
+                .orElseThrow(() -> notFound("Портфель не найден"));
 
-        if (!portfolio.getManager().getId().equals(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Портфель не найден");
-        }
+        requirePortfolioOwnership(user, portfolio);
 
         Pageable pageable = PageRequest.of(page, size, buildPortfolioProjectSort(sortParameters));
         String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
@@ -163,6 +228,15 @@ public class ProjectService {
                 .map(this::toResponse);
 
         return PageResponse.from(result);
+    }
+
+    private void validateProjectDates(CreateProjectRequest request) {
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Дата завершения не может быть раньше даты начала"
+            );
+        }
     }
 
     private boolean canViewProject(User user, Project project) {
@@ -179,9 +253,53 @@ public class ProjectService {
         return false;
     }
 
+    private void requirePortfolioOwnership(User user, Portfolio portfolio) {
+        if (!portfolio.getManager().getId().equals(user.getId())) {
+            throw notFound("Портфель не найден");
+        }
+    }
+
+    private void requirePortfolioManager(User user) {
+        if (!hasRole(user, PORTFOLIO_MANAGER)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Операция доступна только руководителю портфеля"
+            );
+        }
+    }
+
+    private boolean hasRole(User user, String role) {
+        return role.equals(user.getRole().getName());
+    }
+
+    private User getActiveUser(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Пользователь не найден"
+                ));
+
+        if (!user.isActive()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Учётная запись неактивна"
+            );
+        }
+
+        return user;
+    }
+
+    private Sort buildProjectSort(List<String> sortParameters) {
+        return buildSort(sortParameters, Sort.Order.asc("startDate"));
+    }
+
     private Sort buildPortfolioProjectSort(List<String> sortParameters) {
+        return buildSort(sortParameters, Sort.Order.asc("startDate"));
+    }
+
+    private Sort buildSort(List<String> sortParameters, Sort.Order defaultOrder) {
         if (sortParameters == null || sortParameters.isEmpty()) {
-            return Sort.by(Sort.Order.asc("startDate"));
+            return Sort.by(defaultOrder);
         }
 
         List<Sort.Order> orders = new ArrayList<>();
@@ -221,19 +339,12 @@ public class ProjectService {
         return Sort.by(orders);
     }
 
-    private boolean hasRole(User user, String role) {
-        return role.equals(user.getRole().getName());
+    private ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
     }
 
-    private User getActiveUser(String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Пользователь не найден"));
-
-        if (!user.isActive()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Учётная запись неактивна");
-        }
-
-        return user;
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     private ProjectResponse toResponse(Project project) {

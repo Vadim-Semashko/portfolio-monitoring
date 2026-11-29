@@ -3,6 +3,7 @@ package com.example.portfolioapi.service;
 import com.example.portfolioapi.dto.user.UserRole;
 import com.example.portfolioapi.entity.Portfolio;
 import com.example.portfolioapi.entity.Project;
+import com.example.portfolioapi.entity.ProjectStatus;
 import com.example.portfolioapi.entity.Role;
 import com.example.portfolioapi.entity.User;
 import com.example.portfolioapi.repository.ProjectRepository;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
@@ -42,13 +44,13 @@ class ProjectAccessServiceTest {
     void portfolioManagerCanViewButCannotManageProjectPlanOrActualData() {
         User portfolioManager = user(10L, UserRole.PORTFOLIO_MANAGER);
         User projectManager = user(12L, UserRole.PROJECT_MANAGER);
-        Portfolio portfolio = new Portfolio(portfolioManager, "Portfolio", null);
-        Project project = project(portfolio, projectManager);
+        Project project = project(new Portfolio(portfolioManager, "Portfolio", null), projectManager);
 
         when(userRepository.findByUsername("portfolio-manager")).thenReturn(Optional.of(portfolioManager));
         when(projectRepository.findById(5L)).thenReturn(Optional.of(project));
+        when(projectRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(project));
 
-        accessService.requireViewAccess(5L, "portfolio-manager");
+        assertSame(project, accessService.requireViewAccess(5L, "portfolio-manager"));
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -62,15 +64,14 @@ class ProjectAccessServiceTest {
     void assignedProjectManagerCanManageProject() {
         User portfolioManager = user(10L, UserRole.PORTFOLIO_MANAGER);
         User projectManager = user(12L, UserRole.PROJECT_MANAGER);
-        Portfolio portfolio = new Portfolio(portfolioManager, "Portfolio", null);
-        Project project = project(portfolio, projectManager);
+        Project project = project(new Portfolio(portfolioManager, "Portfolio", null), projectManager);
 
         when(userRepository.findByUsername("project-manager")).thenReturn(Optional.of(projectManager));
-        when(projectRepository.findById(5L)).thenReturn(Optional.of(project));
+        when(projectRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(project));
 
         Project result = accessService.requireManageAccess(5L, "project-manager");
 
-        org.junit.jupiter.api.Assertions.assertSame(project, result);
+        assertSame(project, result);
     }
 
     @Test
@@ -84,6 +85,34 @@ class ProjectAccessServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+    }
+
+    @Test
+    void cancelledProjectCanBeViewedButCannotBeChangedOrRecalculated() {
+        User projectManager = user(12L, UserRole.PROJECT_MANAGER);
+        Project project = project(
+                new Portfolio(user(10L, UserRole.PORTFOLIO_MANAGER), "Portfolio", null),
+                projectManager
+        );
+        project.setStatus(ProjectStatus.CANCELLED);
+
+        when(userRepository.findByUsername("project-manager")).thenReturn(Optional.of(projectManager));
+        when(projectRepository.findById(5L)).thenReturn(Optional.of(project));
+        when(projectRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(project));
+
+        assertSame(project, accessService.requireViewAccess(5L, "project-manager"));
+
+        ResponseStatusException manageException = assertThrows(
+                ResponseStatusException.class,
+                () -> accessService.requireManageAccess(5L, "project-manager")
+        );
+        assertEquals(HttpStatus.CONFLICT, manageException.getStatusCode());
+
+        ResponseStatusException calculationException = assertThrows(
+                ResponseStatusException.class,
+                () -> accessService.requireCalculationAccess(5L, "project-manager")
+        );
+        assertEquals(HttpStatus.CONFLICT, calculationException.getStatusCode());
     }
 
     private Project project(Portfolio portfolio, User manager) {

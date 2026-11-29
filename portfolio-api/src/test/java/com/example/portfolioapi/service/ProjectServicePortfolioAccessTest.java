@@ -74,11 +74,15 @@ class ProjectServicePortfolioAccessTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> projectService.getProjects("admin")
+                () -> projectService.getProjects(
+                        "admin", null, null, null, null, 0, 20, null
+                )
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
-        verify(projectRepository, never()).findAllBy();
+        verify(projectRepository, never()).findAccessibleProjects(
+                any(), any(), any(), any(), any(), any(), any()
+        );
     }
 
     @Test
@@ -114,6 +118,43 @@ class ProjectServicePortfolioAccessTest {
         assertEquals(5L, response.content().getFirst().portfolioId());
         verify(projectRepository).findPortfolioProjects(
                 eq(5L), eq("erp"), eq(12L), eq(ProjectStatus.PLANNED), any()
+        );
+    }
+
+    @Test
+    void projectManagerReceivesOnlyAssignedProjectsInPagedProjectList() {
+        User projectManager = user(12L, UserRole.PROJECT_MANAGER);
+        when(userRepository.findByUsername("pm")).thenReturn(Optional.of(projectManager));
+
+        Project project = project(
+                new Portfolio(user(10L, UserRole.PORTFOLIO_MANAGER), "Portfolio", null),
+                projectManager
+        );
+        ReflectionTestUtils.setField(project, "id", 50L);
+
+        when(projectRepository.findAccessibleProjects(
+                eq(null), eq(12L), eq("erp"), eq(null), eq(null), eq(null), any()
+        )).thenReturn(new PageImpl<>(List.of(project), PageRequest.of(0, 20), 1));
+
+        PageResponse<ProjectResponse> response = projectService.getProjects(
+                "pm", "ERP", null, null, null, 0, 20, null
+        );
+
+        assertEquals(1, response.totalElements());
+        assertEquals(50L, response.content().getFirst().id());
+        verify(projectRepository).findAccessibleProjects(
+                eq(null), eq(12L), eq("erp"), eq(null), eq(null), eq(null), any()
+        );
+    }
+
+    private Project project(Portfolio portfolio, User manager) {
+        return new Project(
+                portfolio,
+                manager,
+                "Project",
+                null,
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 12, 31)
         );
     }
 

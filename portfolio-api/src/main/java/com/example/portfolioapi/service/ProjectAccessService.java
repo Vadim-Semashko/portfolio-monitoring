@@ -1,10 +1,10 @@
 package com.example.portfolioapi.service;
 
 import com.example.portfolioapi.entity.Project;
+import com.example.portfolioapi.entity.ProjectStatus;
 import com.example.portfolioapi.entity.User;
 import com.example.portfolioapi.repository.ProjectRepository;
 import com.example.portfolioapi.repository.UserRepository;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,24 +36,48 @@ public class ProjectAccessService {
         return project;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Project requireManageAccess(Long projectId, String username) {
         User user = getCurrentUser(username);
         requireNonAdmin(user);
-        Project project = getProject(projectId);
-
-        if (isProjectManager(user, project)) {
-            return project;
-        }
+        Project project = getProjectForUpdate(projectId);
 
         if (isPortfolioManager(user, project)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Недостаточно прав для изменения проекта"
+                    "Руководитель портфеля может просматривать проект, но не изменять его план и фактические данные"
             );
         }
 
-        throw notFound();
+        if (!isProjectManager(user, project)) {
+            throw notFound();
+        }
+
+        requireNotCancelled(project);
+        return project;
+    }
+
+    @Transactional
+    public Project requireCalculationAccess(Long projectId, String username) {
+        User user = getCurrentUser(username);
+        requireNonAdmin(user);
+        Project project = getProjectForUpdate(projectId);
+
+        if (!isPortfolioManager(user, project) && !isProjectManager(user, project)) {
+            throw notFound();
+        }
+
+        requireNotCancelled(project);
+        return project;
+    }
+
+    private void requireNotCancelled(Project project) {
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Отменённый проект доступен только для просмотра истории"
+            );
+        }
     }
 
     private void requireNonAdmin(User user) {
@@ -66,11 +90,13 @@ public class ProjectAccessService {
     }
 
     private boolean isPortfolioManager(User user, Project project) {
-        return "PORTFOLIO_MANAGER".equals(user.getRole().getName()) && project.getPortfolio().getManager().getId().equals(user.getId());
+        return "PORTFOLIO_MANAGER".equals(user.getRole().getName())
+                && project.getPortfolio().getManager().getId().equals(user.getId());
     }
 
     private boolean isProjectManager(User user, Project project) {
-        return "PROJECT_MANAGER".equals(user.getRole().getName()) && project.getManager().getId().equals(user.getId());
+        return "PROJECT_MANAGER".equals(user.getRole().getName())
+                && project.getManager().getId().equals(user.getId());
     }
 
     private User getCurrentUser(String username) {
@@ -86,6 +112,11 @@ public class ProjectAccessService {
 
     private Project getProject(Long id) {
         return projectRepository.findById(id)
+                .orElseThrow(this::notFound);
+    }
+
+    private Project getProjectForUpdate(Long id) {
+        return projectRepository.findByIdForUpdate(id)
                 .orElseThrow(this::notFound);
     }
 

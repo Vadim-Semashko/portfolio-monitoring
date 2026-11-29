@@ -9,14 +9,15 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
+
     List<Task> findByPlanId(Long planId);
+
+    long countByPlan_Project_Id(Long projectId);
 
     @Query("""
         SELECT SUM(t.plannedCost)
         FROM Task t
         WHERE t.plan.id = :planId
         """)
-    BigDecimal sumPlannedCostByPlanId(
-            @Param("planId") Long planId
-    );
+    BigDecimal sumPlannedCostByPlanId(@Param("planId") Long planId);
 }

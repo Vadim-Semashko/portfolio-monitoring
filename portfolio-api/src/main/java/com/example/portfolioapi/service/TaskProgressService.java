@@ -21,11 +21,18 @@ public class TaskProgressService {
     private final TaskProgressRepository progressRepository;
     private final TaskRepository taskRepository;
     private final ProjectAccessService accessService;
+    private final ProjectStatusService projectStatusService;
 
-    public TaskProgressService(TaskProgressRepository progressRepository, TaskRepository taskRepository, ProjectAccessService accessService) {
+    public TaskProgressService(
+            TaskProgressRepository progressRepository,
+            TaskRepository taskRepository,
+            ProjectAccessService accessService,
+            ProjectStatusService projectStatusService
+    ) {
         this.progressRepository = progressRepository;
         this.taskRepository = taskRepository;
         this.accessService = accessService;
+        this.projectStatusService = projectStatusService;
     }
 
     @Transactional
@@ -41,7 +48,9 @@ public class TaskProgressService {
 
         progress.setCompletionPercent(request.completionPercent());
 
-        TaskProgress saved = progressRepository.save(progress);
+        TaskProgress saved = progressRepository.saveAndFlush(progress);
+
+        projectStatusService.recalculateStatus(task.getPlan().getProject().getId());
 
         return toResponse(saved);
     }

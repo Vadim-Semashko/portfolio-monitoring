@@ -47,7 +47,7 @@ public class ForecastService {
 
     @Transactional
     public ForecastResponse calculateForecast(Long projectId, LocalDate reportDate, String username) {
-        accessService.requireViewAccess(projectId, username);
+        accessService.requireCalculationAccess(projectId, username);
 
         EarnedValueCalculation calculation = calculationRepository.findByProjectIdAndReportDate(projectId, reportDate)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Сначала выполните расчёт EVM"));

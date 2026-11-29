@@ -56,6 +56,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/project-managers").hasRole("PORTFOLIO_MANAGER")
                         .requestMatchers("/api/portfolios/**").hasRole("PORTFOLIO_MANAGER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/projects/*/portfolio").hasRole("PORTFOLIO_MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/projects/*/cancel").hasRole("PORTFOLIO_MANAGER")
                         .requestMatchers("/api/projects/**").hasAnyRole("PORTFOLIO_MANAGER", "PROJECT_MANAGER")
                         .requestMatchers("/api/plans/**").hasAnyRole("PORTFOLIO_MANAGER", "PROJECT_MANAGER")
                         .requestMatchers("/api/tasks/**").hasAnyRole("PORTFOLIO_MANAGER", "PROJECT_MANAGER")

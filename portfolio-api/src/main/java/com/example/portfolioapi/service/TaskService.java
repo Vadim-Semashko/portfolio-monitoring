@@ -21,11 +21,18 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectPlanRepository planRepository;
     private final ProjectAccessService accessService;
+    private final ProjectStatusService projectStatusService;
 
-    public TaskService(TaskRepository taskRepository, ProjectPlanRepository planRepository, ProjectAccessService accessService) {
+    public TaskService(
+            TaskRepository taskRepository,
+            ProjectPlanRepository planRepository,
+            ProjectAccessService accessService,
+            ProjectStatusService projectStatusService
+    ) {
         this.taskRepository = taskRepository;
         this.planRepository = planRepository;
         this.accessService = accessService;
+        this.projectStatusService = projectStatusService;
     }
 
     @Transactional
@@ -58,6 +65,8 @@ public class TaskService {
         BigDecimal totalCost = taskRepository.sumPlannedCostByPlanId(planId);
 
         plan.setBudget(totalCost != null ? totalCost : BigDecimal.ZERO);
+
+        projectStatusService.recalculateStatus(plan.getProject().getId());
 
         return toResponse(savedTask);
     }

@@ -3,6 +3,7 @@ package com.example.portfolioapi.controller;
 import com.example.portfolioapi.dto.common.PageResponse;
 import com.example.portfolioapi.dto.portfolio.CreatePortfolioRequest;
 import com.example.portfolioapi.dto.portfolio.PortfolioResponse;
+import com.example.portfolioapi.dto.project.CreateProjectRequest;
 import com.example.portfolioapi.dto.project.ProjectResponse;
 import com.example.portfolioapi.entity.ProjectStatus;
 import com.example.portfolioapi.service.PortfolioService;
@@ -48,6 +49,16 @@ public class PortfolioController {
         return portfolioService.createPortfolio(request, authentication.getName());
     }
 
+    @PostMapping("/{portfolioId}/projects")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProjectResponse createProject(
+            @PathVariable @Positive Long portfolioId,
+            @Valid @RequestBody CreateProjectRequest request,
+            Authentication authentication
+    ) {
+        return projectService.createProject(portfolioId, request, authentication.getName());
+    }
+
     @GetMapping
     public PageResponse<PortfolioResponse> getPortfolios(
             @RequestParam(required = false) @Size(max = 100) String search,
@@ -63,7 +74,7 @@ public class PortfolioController {
 
     @GetMapping("/{portfolioId}")
     public PortfolioResponse getPortfolio(
-            @PathVariable Long portfolioId,
+            @PathVariable @Positive Long portfolioId,
             Authentication authentication
     ) {
         return portfolioService.getPortfolio(portfolioId, authentication.getName());
@@ -71,7 +82,7 @@ public class PortfolioController {
 
     @GetMapping("/{portfolioId}/projects")
     public PageResponse<ProjectResponse> getPortfolioProjects(
-            @PathVariable Long portfolioId,
+            @PathVariable @Positive Long portfolioId,
             @RequestParam(required = false) @Size(max = 100) String search,
             @RequestParam(required = false) @Positive Long managerId,
             @RequestParam(required = false) ProjectStatus status,
