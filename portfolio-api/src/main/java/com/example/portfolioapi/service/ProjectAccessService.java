@@ -24,11 +24,10 @@ public class ProjectAccessService {
     @Transactional(readOnly = true)
     public Project requireViewAccess(Long projectId, String username) {
         User user = getCurrentUser(username);
+        requireNonAdmin(user);
         Project project = getProject(projectId);
 
-        String role = user.getRole().getName();
-
-        boolean allowed = role.equals("ADMIN") || isPortfolioManager(user, project) || isProjectManager(user, project);
+        boolean allowed = isPortfolioManager(user, project) || isProjectManager(user, project);
 
         if (!allowed) {
             throw notFound();
@@ -40,15 +39,30 @@ public class ProjectAccessService {
     @Transactional(readOnly = true)
     public Project requireManageAccess(Long projectId, String username) {
         User user = getCurrentUser(username);
+        requireNonAdmin(user);
         Project project = getProject(projectId);
 
-        boolean allowed = isPortfolioManager(user, project) || isProjectManager(user, project);
-
-        if (!allowed) {
-            throw notFound();
+        if (isProjectManager(user, project)) {
+            return project;
         }
 
-        return project;
+        if (isPortfolioManager(user, project)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Недостаточно прав для изменения проекта"
+            );
+        }
+
+        throw notFound();
+    }
+
+    private void requireNonAdmin(User user) {
+        if ("ADMIN".equals(user.getRole().getName())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Администратор не имеет доступа к данным проектов"
+            );
+        }
     }
 
     private boolean isPortfolioManager(User user, Project project) {
