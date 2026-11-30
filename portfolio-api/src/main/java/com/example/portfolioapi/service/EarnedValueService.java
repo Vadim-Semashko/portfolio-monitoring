@@ -257,7 +257,7 @@ public class EarnedValueService {
         return PageResponse.from(result);
     }
 
-    private EarnedValueResponse toResponse(EarnedValueCalculation calculation) {
+    public EarnedValueResponse toResponse(EarnedValueCalculation calculation) {
         List<CalculationWarningResponse> warnings = new ArrayList<>();
         for (CalculationWarning warning : calculation.getWarnings()) {
             warnings.add(new CalculationWarningResponse(

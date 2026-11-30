@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,8 @@ public interface EarnedValueCalculationRepository extends JpaRepository<EarnedVa
         JpaSpecificationExecutor<EarnedValueCalculation> {
 
     Optional<EarnedValueCalculation> findByProjectIdAndReportDate(Long projectId, LocalDate reportDate);
+
+    List<EarnedValueCalculation> findByProjectIdInAndReportDate(Collection<Long> projectIds, LocalDate reportDate);
 
     List<EarnedValueCalculation> findByProjectIdOrderByReportDateDesc(Long projectId);
 

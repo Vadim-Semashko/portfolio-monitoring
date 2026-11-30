@@ -1,5 +1,6 @@
 package com.example.portfolioapi.service;
 
+import com.example.portfolioapi.dto.common.PageResponse;
 import com.example.portfolioapi.dto.evm.CalculationWarningResponse;
 import com.example.portfolioapi.dto.forecast.ForecastResponse;
 import com.example.portfolioapi.entity.CalculationWarning;
@@ -8,6 +9,12 @@ import com.example.portfolioapi.entity.EarnedValueCalculation;
 import com.example.portfolioapi.entity.Forecast;
 import com.example.portfolioapi.repository.EarnedValueCalculationRepository;
 import com.example.portfolioapi.repository.ForecastRepository;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +27,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ForecastService {
@@ -29,32 +37,39 @@ public class ForecastService {
     private static final BigDecimal MAX_MONEY_EXCLUSIVE = new BigDecimal("10000000000000");
 
     private final ProjectAccessService accessService;
+    private final EarnedValueService earnedValueService;
     private final EarnedValueCalculationRepository calculationRepository;
     private final ForecastRepository forecastRepository;
 
     public ForecastService(
             ProjectAccessService accessService,
+            EarnedValueService earnedValueService,
             EarnedValueCalculationRepository calculationRepository,
             ForecastRepository forecastRepository
     ) {
         this.accessService = accessService;
+        this.earnedValueService = earnedValueService;
         this.calculationRepository = calculationRepository;
         this.forecastRepository = forecastRepository;
     }
 
     @Transactional
     public ForecastResponse calculateForecast(Long projectId, LocalDate reportDate, String username) {
-        accessService.requireCalculationAccess(projectId, username);
+        earnedValueService.calculate(projectId, reportDate, username);
 
-        EarnedValueCalculation calculation = calculationRepository.findByProjectIdAndReportDate(projectId, reportDate)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Сначала выполните расчёт EVM"));
+        EarnedValueCalculation calculation = calculationRepository
+                .findByProjectIdAndReportDate(projectId, reportDate)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Не удалось получить результат повторного расчёта EVM"
+                ));
 
         if (calculation.getBac() == null
                 || calculation.getPlannedStartDate() == null
                 || calculation.getPlannedEndDate() == null) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Исторический расчёт EVM не содержит снимок бюджета и сроков. Выполните новый расчёт EVM."
+                    "Расчёт EVM не содержит снимок бюджета и сроков. Повторите расчёт после проверки плана."
             );
         }
 
@@ -86,8 +101,7 @@ public class ForecastService {
         forecast.setForecastValues(eac, estimatedDuration, estimatedEndDate);
         forecast.setWarnings(warnings);
 
-        Forecast saved = forecastRepository.save(forecast);
-        return toResponse(saved);
+        return toResponse(forecastRepository.save(forecast));
     }
 
     private BigDecimal calculateEac(BigDecimal bac, BigDecimal cpi, List<CalculationWarning> warnings) {
@@ -140,15 +154,64 @@ public class ForecastService {
     }
 
     @Transactional(readOnly = true)
-    public List<ForecastResponse> getHistory(Long projectId, String username) {
+    public PageResponse<ForecastResponse> getHistory(
+            Long projectId,
+            String username,
+            LocalDate fromDate,
+            LocalDate toDate,
+            int page,
+            int size,
+            List<String> sort
+    ) {
         accessService.requireViewAccess(projectId, username);
-        return forecastRepository.findHistoryByProjectId(projectId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        HistoryPageSupport.validateDates(fromDate, toDate);
+
+        List<String> normalizedSort = normalizeForecastSort(sort);
+        Pageable pageable = HistoryPageSupport.pageable(
+                page,
+                size,
+                normalizedSort,
+                "calculation.reportDate",
+                Set.of("calculation.reportDate", "eac", "estimatedDuration", "estimatedEndDate", "id"),
+                Sort.Direction.DESC
+        );
+
+        Specification<Forecast> specification = (root, query, cb) -> {
+            Join<Object, Object> calculation = root.join("calculation");
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(calculation.get("project").get("id"), projectId));
+            if (fromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(calculation.get("reportDate"), fromDate));
+                predicates.add(cb.lessThanOrEqualTo(calculation.get("reportDate"), toDate));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<ForecastResponse> result = forecastRepository.findAll(specification, pageable)
+                .map(this::toResponse);
+        return PageResponse.from(result);
     }
 
-    private ForecastResponse toResponse(Forecast forecast) {
+    private List<String> normalizeForecastSort(List<String> requested) {
+        if (requested == null || requested.isEmpty()) {
+            return requested;
+        }
+        List<String> normalized = new ArrayList<>();
+        for (String value : requested) {
+            if (value == null) {
+                normalized.add(null);
+            } else if (value.startsWith("reportDate,")) {
+                normalized.add("calculation.reportDate," + value.substring("reportDate,".length()));
+            } else if ("reportDate".equals(value)) {
+                normalized.add("calculation.reportDate");
+            } else {
+                normalized.add(value);
+            }
+        }
+        return normalized;
+    }
+
+    public ForecastResponse toResponse(Forecast forecast) {
         EarnedValueCalculation calculation = forecast.getCalculation();
         LocalDate plannedStartDate = calculation.getPlannedStartDate();
         LocalDate plannedEndDate = calculation.getPlannedEndDate();
