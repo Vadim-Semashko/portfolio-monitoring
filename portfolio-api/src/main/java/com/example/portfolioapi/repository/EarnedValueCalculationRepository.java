@@ -16,6 +16,14 @@ public interface EarnedValueCalculationRepository extends JpaRepository<EarnedVa
 
     List<EarnedValueCalculation> findByProjectIdInAndReportDate(Collection<Long> projectIds, LocalDate reportDate);
 
+    List<EarnedValueCalculation> findByProjectIdAndReportDateBetweenOrderByReportDateAsc(
+            Long projectId, LocalDate fromDate, LocalDate toDate
+    );
+
+    List<EarnedValueCalculation> findByProjectIdInAndReportDateBetween(
+            Collection<Long> projectIds, LocalDate fromDate, LocalDate toDate
+    );
+
     List<EarnedValueCalculation> findByProjectIdOrderByReportDateDesc(Long projectId);
 
     Optional<EarnedValueCalculation> findFirstByProjectIdOrderByReportDateDesc(Long projectId);

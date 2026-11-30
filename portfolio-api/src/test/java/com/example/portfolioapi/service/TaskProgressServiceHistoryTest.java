@@ -1,7 +1,13 @@
 package com.example.portfolioapi.service;
 
 import com.example.portfolioapi.dto.progress.SaveTaskProgressRequest;
-import com.example.portfolioapi.entity.*;
+import com.example.portfolioapi.entity.Portfolio;
+import com.example.portfolioapi.entity.Project;
+import com.example.portfolioapi.entity.ProjectPlan;
+import com.example.portfolioapi.entity.Role;
+import com.example.portfolioapi.entity.Task;
+import com.example.portfolioapi.entity.TaskProgress;
+import com.example.portfolioapi.entity.User;
 import com.example.portfolioapi.repository.TaskProgressRepository;
 import com.example.portfolioapi.repository.TaskRepository;
 import org.junit.jupiter.api.Assertions;
