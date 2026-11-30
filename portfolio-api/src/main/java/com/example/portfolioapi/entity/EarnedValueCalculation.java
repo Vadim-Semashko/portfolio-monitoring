@@ -9,9 +9,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "earned_value_calculations")
@@ -27,6 +31,15 @@ public class EarnedValueCalculation {
 
     @Column(name = "report_date", nullable = false)
     private LocalDate reportDate;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal bac;
+
+    @Column(name = "planned_start_date")
+    private LocalDate plannedStartDate;
+
+    @Column(name = "planned_end_date")
+    private LocalDate plannedEndDate;
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal pv;
@@ -49,6 +62,10 @@ public class EarnedValueCalculation {
     @Column(precision = 12, scale = 4)
     private BigDecimal spi;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private List<CalculationWarning> warnings = new ArrayList<>();
+
     protected EarnedValueCalculation() {
     }
 
@@ -67,6 +84,18 @@ public class EarnedValueCalculation {
 
     public LocalDate getReportDate() {
         return reportDate;
+    }
+
+    public BigDecimal getBac() {
+        return bac;
+    }
+
+    public LocalDate getPlannedStartDate() {
+        return plannedStartDate;
+    }
+
+    public LocalDate getPlannedEndDate() {
+        return plannedEndDate;
     }
 
     public BigDecimal getPv() {
@@ -97,8 +126,26 @@ public class EarnedValueCalculation {
         return spi;
     }
 
-    public void setIndicators(BigDecimal pv, BigDecimal ev, BigDecimal ac, BigDecimal cv, BigDecimal sv, BigDecimal cpi,
-                              BigDecimal spi) {
+    public List<CalculationWarning> getWarnings() {
+        return warnings == null ? List.of() : List.copyOf(warnings);
+    }
+
+    public void setCalculationValues(
+            BigDecimal bac,
+            LocalDate plannedStartDate,
+            LocalDate plannedEndDate,
+            BigDecimal pv,
+            BigDecimal ev,
+            BigDecimal ac,
+            BigDecimal cv,
+            BigDecimal sv,
+            BigDecimal cpi,
+            BigDecimal spi,
+            List<CalculationWarning> warnings
+    ) {
+        this.bac = bac;
+        this.plannedStartDate = plannedStartDate;
+        this.plannedEndDate = plannedEndDate;
         this.pv = pv;
         this.ev = ev;
         this.ac = ac;
@@ -106,5 +153,6 @@ public class EarnedValueCalculation {
         this.sv = sv;
         this.cpi = cpi;
         this.spi = spi;
+        this.warnings = warnings == null ? new ArrayList<>() : new ArrayList<>(warnings);
     }
 }

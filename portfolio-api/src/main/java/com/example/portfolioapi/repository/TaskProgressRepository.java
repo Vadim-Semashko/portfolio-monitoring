@@ -32,4 +32,20 @@ public interface TaskProgressRepository extends JpaRepository<TaskProgress, Long
           )
         """)
     List<TaskProgress> findLatestByProjectId(@Param("projectId") Long projectId);
+
+    @Query("""
+        SELECT progress
+        FROM TaskProgress progress
+        WHERE progress.task.plan.project.id = :projectId
+          AND progress.reportDate = (
+              SELECT MAX(latest.reportDate)
+              FROM TaskProgress latest
+              WHERE latest.task.id = progress.task.id
+                AND latest.reportDate <= :reportDate
+          )
+        """)
+    List<TaskProgress> findLatestByProjectIdAndReportDate(
+            @Param("projectId") Long projectId,
+            @Param("reportDate") LocalDate reportDate
+    );
 }

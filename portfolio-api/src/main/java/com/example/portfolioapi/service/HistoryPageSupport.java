@@ -30,12 +30,23 @@ final class HistoryPageSupport {
             String defaultDateField,
             Set<String> allowedFields
     ) {
+        return pageable(page, size, requestedSort, defaultDateField, allowedFields, Sort.Direction.ASC);
+    }
+
+    static Pageable pageable(
+            int page,
+            int size,
+            List<String> requestedSort,
+            String defaultDateField,
+            Set<String> allowedFields,
+            Sort.Direction defaultDirection
+    ) {
         if (page < 0 || size < 1 || size > 100) {
             throw badRequest("page должен быть >= 0, size — от 1 до 100");
         }
         if (requestedSort == null || requestedSort.isEmpty()) {
             return PageRequest.of(page, size,
-                    Sort.by(Sort.Order.asc(defaultDateField), Sort.Order.asc("id")));
+                    Sort.by(new Sort.Order(defaultDirection, defaultDateField), Sort.Order.asc("id")));
         }
 
         List<String> normalized = new ArrayList<>();

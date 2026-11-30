@@ -9,9 +9,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "forecasts")
@@ -33,6 +37,10 @@ public class Forecast {
 
     @Column(name = "estimated_end_date")
     private LocalDate estimatedEndDate;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private List<CalculationWarning> warnings = new ArrayList<>();
 
     protected Forecast() {
     }
@@ -61,9 +69,17 @@ public class Forecast {
         return estimatedEndDate;
     }
 
+    public List<CalculationWarning> getWarnings() {
+        return warnings == null ? List.of() : List.copyOf(warnings);
+    }
+
     public void setForecastValues(BigDecimal eac, Integer estimatedDuration, LocalDate estimatedEndDate) {
         this.eac = eac;
         this.estimatedDuration = estimatedDuration;
         this.estimatedEndDate = estimatedEndDate;
+    }
+
+    public void setWarnings(List<CalculationWarning> warnings) {
+        this.warnings = warnings == null ? new ArrayList<>() : new ArrayList<>(warnings);
     }
 }
