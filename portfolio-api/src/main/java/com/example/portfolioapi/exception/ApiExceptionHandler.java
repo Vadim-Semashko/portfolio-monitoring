@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
@@ -68,6 +70,15 @@ public class ApiExceptionHandler {
     ) {
         return response(HttpStatus.BAD_REQUEST, "Тело запроса отсутствует или имеет неверный формат",
                 "INVALID_REQUEST_BODY", request, List.of());
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiErrorResponse> handleInvalidQueryParameter(
+            Exception exception,
+            HttpServletRequest request
+    ) {
+        return response(HttpStatus.BAD_REQUEST, "Некорректный или отсутствующий параметр запроса",
+                "INVALID_QUERY_PARAMETER", request, List.of());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
