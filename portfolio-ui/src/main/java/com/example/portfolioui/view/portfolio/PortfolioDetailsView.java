@@ -9,6 +9,7 @@ import com.example.portfolioui.dto.project.ProjectManagerOptionResponse;
 import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.dto.project.ProjectStatus;
 import com.example.portfolioui.ui.UiNotifications;
+import com.example.portfolioui.view.project.ProjectDetailsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -183,15 +184,17 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
     }
 
     private HorizontalLayout projectActions(ProjectResponse item) {
+        Button open = new Button("Открыть", event -> getUI().ifPresent(
+                ui -> ui.navigate(ProjectDetailsView.class, item.id())));
         Button transfer = new Button("Перенести", event -> openTransferDialog(item));
         transfer.setEnabled(ProjectStatusLabels.canTransfer(item.status()));
         Button cancel = new Button("Отменить", event -> confirmCancellation(item));
         cancel.setEnabled(ProjectStatusLabels.canCancel(item.status()));
-        for (Button button : List.of(transfer, cancel)) {
+        for (Button button : List.of(open, transfer, cancel)) {
             button.getElement().getThemeList().add("small");
             button.getElement().getThemeList().add("tertiary");
         }
-        HorizontalLayout actions = new HorizontalLayout(transfer, cancel);
+        HorizontalLayout actions = new HorizontalLayout(open, transfer, cancel);
         actions.setPadding(false);
         actions.setSpacing(false);
         return actions;
