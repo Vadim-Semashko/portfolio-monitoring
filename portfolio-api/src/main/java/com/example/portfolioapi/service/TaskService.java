@@ -1,5 +1,6 @@
 package com.example.portfolioapi.service;
 
+import com.example.portfolioapi.dto.common.PageResponse;
 import com.example.portfolioapi.dto.task.CreateTaskRequest;
 import com.example.portfolioapi.dto.task.TaskResponse;
 import com.example.portfolioapi.dto.task.UpdateTaskRequest;
@@ -8,6 +9,9 @@ import com.example.portfolioapi.entity.Task;
 import com.example.portfolioapi.repository.ProjectPlanRepository;
 import com.example.portfolioapi.repository.TaskRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class TaskService {
@@ -69,16 +75,28 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasks(Long planId, String username) {
+    public PageResponse<TaskResponse> getTasks(
+            Long planId, String username, String search, int page, int size, List<String> sort
+    ) {
         ProjectPlan plan = planRepository.findById(planId)
                 .orElseThrow(this::planNotFound);
 
         accessService.requireViewAccess(plan.getProject().getId(), username);
 
-        return taskRepository.findByPlanId(planId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        Pageable pageable = HistoryPageSupport.pageable(
+                page,
+                size,
+                sort,
+                "plannedStartDate",
+                Set.of("id", "name", "plannedStartDate", "plannedEndDate", "plannedCost"),
+                Sort.Direction.ASC
+        );
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        Page<TaskResponse> result = taskRepository
+                .findByPlanIdAndNameContainingIgnoreCase(planId, normalizedSearch, pageable)
+                .map(this::toResponse);
+
+        return PageResponse.from(result);
     }
 
     @Transactional
