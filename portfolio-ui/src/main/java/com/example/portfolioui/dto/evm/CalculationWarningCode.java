@@ -1,0 +1,13 @@
+package com.example.portfolioui.dto.evm;
+
+public enum CalculationWarningCode {
+    MISSING_PROGRESS_DATA,
+    CPI_UNDEFINED_ZERO_AC,
+    SPI_UNDEFINED_ZERO_PV,
+    INDEX_OUT_OF_RANGE,
+    EAC_UNAVAILABLE,
+    DURATION_UNAVAILABLE,
+    EAC_OUT_OF_RANGE,
+    DURATION_OUT_OF_RANGE,
+    LEGACY_SNAPSHOT_INCOMPLETE
+}
