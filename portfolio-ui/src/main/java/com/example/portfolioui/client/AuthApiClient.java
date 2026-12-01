@@ -2,7 +2,6 @@ package com.example.portfolioui.client;
 
 import com.example.portfolioui.dto.auth.CurrentUserResponse;
 import com.example.portfolioui.dto.auth.TokenResponse;
-
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -29,6 +28,13 @@ public class AuthApiClient {
         return restClient.get()
                 .uri("/api/auth/me")
                 .headers(headers -> headers.setBearerAuth(accessToken))
+                .retrieve()
+                .body(CurrentUserResponse.class);
+    }
+
+    public CurrentUserResponse getCurrentUser() {
+        return restClient.get()
+                .uri("/api/auth/me")
                 .retrieve()
                 .body(CurrentUserResponse.class);
     }

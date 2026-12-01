@@ -9,7 +9,14 @@ import org.springframework.web.client.RestClient;
 public class ApiClientConfig {
 
     @Bean
-    public RestClient portfolioRestClient(RestClient.Builder builder, @Value("${portfolio.api.base-url}") String baseUrl) {
-        return builder.baseUrl(baseUrl).build();
+    public RestClient portfolioRestClient(
+            RestClient.Builder builder,
+            @Value("${portfolio.api.base-url}") String baseUrl,
+            ApiBearerTokenInterceptor bearerTokenInterceptor
+    ) {
+        return builder
+                .baseUrl(baseUrl)
+                .requestInterceptor(bearerTokenInterceptor)
+                .build();
     }
 }
