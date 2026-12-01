@@ -4,6 +4,7 @@ import com.example.portfolioui.client.AuthApiClient;
 import com.example.portfolioui.security.ApiUserPrincipal;
 import com.example.portfolioui.ui.UiNotifications;
 import com.example.portfolioui.view.admin.AdminUsersView;
+import com.example.portfolioui.view.portfolio.PortfoliosView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
@@ -43,7 +44,9 @@ public class MainView extends VerticalLayout {
             add(new Button("Управление пользователями", event ->
                     getUI().ifPresent(ui -> ui.navigate(AdminUsersView.class))));
         } else if (roles.contains("ROLE_PORTFOLIO_MANAGER")) {
-            add(new Paragraph("Ваша роль: руководитель портфеля. Далее здесь появятся портфели и проекты."));
+            add(new Paragraph("Ваша роль: руководитель портфеля."));
+            add(new Button("Мои портфели", event ->
+                    getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class))));
         } else if (roles.contains("ROLE_PROJECT_MANAGER")) {
             add(new Paragraph("Ваша роль: руководитель проекта. Далее здесь появятся назначенные проекты."));
         }
