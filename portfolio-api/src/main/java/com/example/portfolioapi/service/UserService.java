@@ -226,7 +226,7 @@ public class UserService {
         }
 
         List<Sort.Order> orders = new ArrayList<>();
-        for (String parameter : sortParameters) {
+        for (String parameter : SortParameters.normalize(sortParameters)) {
             String[] parts = parameter.split(",", -1);
             if (parts.length != 2) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
