@@ -3,7 +3,11 @@ package com.example.portfolioui.client;
 import com.example.portfolioui.client.query.ApiQuery;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
-import com.example.portfolioui.dto.project.*;
+import com.example.portfolioui.dto.project.CreateProjectRequest;
+import com.example.portfolioui.dto.project.ProjectManagerOptionResponse;
+import com.example.portfolioui.dto.project.ProjectResponse;
+import com.example.portfolioui.dto.project.ProjectStatus;
+import com.example.portfolioui.dto.project.TransferProjectRequest;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 

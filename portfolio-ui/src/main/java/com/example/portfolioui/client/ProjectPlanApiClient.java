@@ -1,6 +1,8 @@
 package com.example.portfolioui.client;
 
-import com.example.portfolioui.dto.plan.*;
+import com.example.portfolioui.dto.plan.CreateProjectPlanRequest;
+import com.example.portfolioui.dto.plan.ProjectPlanResponse;
+import com.example.portfolioui.dto.plan.UpdateProjectPlanRequest;
 import org.springframework.stereotype.Component;
 
 @Component

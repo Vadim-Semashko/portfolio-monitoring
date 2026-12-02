@@ -24,7 +24,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 @Service
 public class ReportService {
@@ -77,7 +83,7 @@ public class ReportService {
                                                       LocalDate fromDate, LocalDate toDate, String username) {
         ReportCriteriaResponse criteria = validateCriteria(reportDate, fromDate, toDate);
         LocalDate accessDate = reportDate != null ? reportDate : fromDate;
-        // This existing analytics operation enforces active PORTFOLIO_MANAGER ownership.
+
         PortfolioAnalyticsResponse access = analyticsService.getPortfolioAnalytics(
                 portfolioId, accessDate, username, null, null, null, false, 0, PAGE_SIZE, null);
         List<Project> projects = projectRepository.findByPortfolioId(portfolioId);

@@ -2,7 +2,9 @@ package com.example.portfolioui.client;
 
 import com.example.portfolioui.client.query.ApiQuery;
 import com.example.portfolioui.client.query.ReportSelection;
-import com.example.portfolioui.dto.report.*;
+import com.example.portfolioui.dto.report.PortfolioReportResponse;
+import com.example.portfolioui.dto.report.ProjectReportResponse;
+import com.example.portfolioui.dto.report.ReportFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

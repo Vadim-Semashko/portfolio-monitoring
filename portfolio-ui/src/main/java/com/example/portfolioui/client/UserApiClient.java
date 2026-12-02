@@ -3,7 +3,12 @@ package com.example.portfolioui.client;
 import com.example.portfolioui.client.query.ApiQuery;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
-import com.example.portfolioui.dto.user.*;
+import com.example.portfolioui.dto.user.ChangeUserRoleRequest;
+import com.example.portfolioui.dto.user.ChangeUserStatusRequest;
+import com.example.portfolioui.dto.user.CreateUserRequest;
+import com.example.portfolioui.dto.user.UpdateUserRequest;
+import com.example.portfolioui.dto.user.UserResponse;
+import com.example.portfolioui.dto.user.UserRole;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 

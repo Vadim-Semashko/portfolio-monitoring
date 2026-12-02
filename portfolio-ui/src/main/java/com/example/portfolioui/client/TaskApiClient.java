@@ -3,7 +3,9 @@ package com.example.portfolioui.client;
 import com.example.portfolioui.client.query.ApiQuery;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
-import com.example.portfolioui.dto.task.*;
+import com.example.portfolioui.dto.task.CreateTaskRequest;
+import com.example.portfolioui.dto.task.TaskResponse;
+import com.example.portfolioui.dto.task.UpdateTaskRequest;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 

@@ -4,7 +4,8 @@ import com.example.portfolioui.client.query.ApiQuery;
 import com.example.portfolioui.client.query.DateRange;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
-import com.example.portfolioui.dto.progress.*;
+import com.example.portfolioui.dto.progress.SaveTaskProgressRequest;
+import com.example.portfolioui.dto.progress.TaskProgressResponse;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 

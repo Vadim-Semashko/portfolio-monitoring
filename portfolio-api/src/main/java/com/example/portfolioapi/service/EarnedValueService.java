@@ -72,7 +72,7 @@ public class EarnedValueService {
 
     @Transactional
     public EarnedValueResponse calculate(Long projectId, LocalDate reportDate, String username) {
-        // This also locks the project, serializing the calculation with plan/fact updates and cancellation.
+
         Project project = accessService.requireCalculationAccess(projectId, username);
 
         if (reportDate == null) {
