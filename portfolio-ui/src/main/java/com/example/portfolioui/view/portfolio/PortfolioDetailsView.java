@@ -106,11 +106,15 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
 
         create.addClickListener(e -> openProjectForm());
         create.getElement().getThemeList().add("primary");
+        Button analytics = new Button("Аналитика портфеля", event -> {
+            if (portfolioId != null) getUI().ifPresent(ui ->
+                    ui.navigate(PortfolioAnalyticsView.class, portfolioId));
+        });
         Button refresh = new Button("Обновить", event -> loadPortfolio());
         Button back = new Button("К портфелям", event ->
                 getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
         Button logout = new Button("Выйти", event -> authenticationContext.logout());
-        HorizontalLayout actions = new HorizontalLayout(create, refresh, back, logout);
+        HorizontalLayout actions = new HorizontalLayout(create, analytics, refresh, back, logout);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
 

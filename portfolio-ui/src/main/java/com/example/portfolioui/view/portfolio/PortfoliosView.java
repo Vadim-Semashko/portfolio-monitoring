@@ -137,6 +137,12 @@ public class PortfoliosView extends VerticalLayout {
             open.getElement().getThemeList().add("small");
             return open;
         }).setHeader("Действия").setAutoWidth(true);
+        grid.addComponentColumn(portfolio -> {
+            Button analytics = new Button("Аналитика", event -> getUI().ifPresent(
+                    ui -> ui.navigate(PortfolioAnalyticsView.class, portfolio.id())));
+            analytics.getElement().getThemeList().add("small");
+            return analytics;
+        }).setHeader("Мониторинг").setAutoWidth(true);
     }
 
     private HorizontalLayout buildPager() {

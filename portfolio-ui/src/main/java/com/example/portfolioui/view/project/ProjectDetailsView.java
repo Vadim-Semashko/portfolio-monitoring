@@ -127,8 +127,11 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         Button refresh = new Button("Обновить", event -> {
             if (project != null) loadProject(project.id());
         });
+        Button analytics = new Button("Аналитика", event -> {
+            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectAnalyticsView.class, project.id()));
+        });
         Button back = new Button("Назад к проектам", event -> navigateBack());
-        HorizontalLayout actions = new HorizontalLayout(refresh, back);
+        HorizontalLayout actions = new HorizontalLayout(refresh, analytics, back);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         HorizontalLayout header = new HorizontalLayout(heading, actions);
