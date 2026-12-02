@@ -3,6 +3,8 @@ package com.example.portfolioui.view.project;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.ProjectPlanApiClient;
 import com.example.portfolioui.client.TaskApiClient;
+import com.example.portfolioui.client.TaskProgressApiClient;
+import com.example.portfolioui.client.ActualCostApiClient;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
 import com.example.portfolioui.dto.plan.ProjectPlanResponse;
@@ -46,6 +48,8 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private final ProjectApiClient projects;
     private final ProjectPlanApiClient plans;
     private final TaskApiClient tasks;
+    private final TaskProgressApiClient progressClient;
+    private final ActualCostApiClient costClient;
     private final UiNotifications notifications;
     private final boolean isProjectManager;
 
@@ -77,12 +81,16 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
             ProjectApiClient projects,
             ProjectPlanApiClient plans,
             TaskApiClient tasks,
+            TaskProgressApiClient progressClient,
+            ActualCostApiClient costClient,
             UiNotifications notifications,
             AuthenticationContext authenticationContext
     ) {
         this.projects = projects;
         this.plans = plans;
         this.tasks = tasks;
+        this.progressClient = progressClient;
+        this.costClient = costClient;
         this.notifications = notifications;
         ApiUserPrincipal principal = authenticationContext.getAuthenticatedUser(ApiUserPrincipal.class).orElseThrow();
         this.isProjectManager = principal.authorities().stream()
@@ -178,14 +186,19 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         grid.addColumn(task -> date(task.plannedStartDate())).setHeader("Начало").setAutoWidth(true);
         grid.addColumn(task -> date(task.plannedEndDate())).setHeader("Завершение").setAutoWidth(true);
         grid.addColumn(task -> amount(task.plannedCost())).setHeader("Плановая стоимость").setAutoWidth(true);
-        if (isProjectManager) {
-            grid.addComponentColumn(task -> {
+        grid.addComponentColumn(task -> {
+            Button activity = new Button("Учёт", event -> openTaskActivity(task));
+            activity.getElement().getThemeList().add("small");
+            HorizontalLayout actions = new HorizontalLayout(activity);
+            actions.setSpacing(true);
+            if (isProjectManager) {
                 Button edit = new Button("Изменить", event -> openTaskDialog(task));
                 edit.setEnabled(canEdit());
                 edit.getElement().getThemeList().add("small");
-                return edit;
-            }).setHeader("Действия").setAutoWidth(true);
-        }
+                actions.add(edit);
+            }
+            return actions;
+        }).setHeader("Действия").setAutoWidth(true);
     }
 
     private HorizontalLayout buildPager() {
@@ -343,6 +356,15 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         if (!canEdit() || plan == null) return;
         new TaskFormDialog(tasks, notifications, plan, existing,
                 () -> loadProject(project.id())).open();
+    }
+
+    private void openTaskActivity(TaskResponse task) {
+        if (project == null || task == null) return;
+        long projectId = project.id();
+        new TaskActivityDialog(
+                progressClient, costClient, notifications, project, task, canEdit(),
+                () -> loadProject(projectId)
+        ).open();
     }
 
     private static String date(LocalDate value) {
