@@ -13,6 +13,7 @@ import com.example.portfolioui.dto.common.PageResponse;
 import com.example.portfolioui.dto.project.ProjectManagerOptionResponse;
 import com.example.portfolioui.dto.project.ProjectStatus;
 import com.example.portfolioui.ui.UiNotifications;
+import com.example.portfolioui.view.report.PortfolioReportView;
 import com.example.portfolioui.view.project.AnalyticsUiLabels;
 import com.example.portfolioui.view.project.ProjectAnalyticsView;
 import com.vaadin.flow.component.button.Button;
@@ -132,7 +133,11 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
         });
         Button all = new Button("Все портфели", event ->
                 getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
-        HorizontalLayout actions = new HorizontalLayout(back, all);
+        Button reportsButton = new Button("Отчёты", event -> {
+            if (portfolioId != null) getUI().ifPresent(ui ->
+                    ui.navigate(PortfolioReportView.class, portfolioId));
+        });
+        HorizontalLayout actions = new HorizontalLayout(reportsButton, back, all);
         actions.setWrap(true);
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();

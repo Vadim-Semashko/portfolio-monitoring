@@ -9,6 +9,7 @@ import com.example.portfolioui.dto.project.ProjectManagerOptionResponse;
 import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.dto.project.ProjectStatus;
 import com.example.portfolioui.ui.UiNotifications;
+import com.example.portfolioui.view.report.PortfolioReportView;
 import com.example.portfolioui.view.project.ProjectDetailsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -114,7 +115,11 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         Button back = new Button("К портфелям", event ->
                 getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
         Button logout = new Button("Выйти", event -> authenticationContext.logout());
-        HorizontalLayout actions = new HorizontalLayout(create, analytics, refresh, back, logout);
+        Button report = new Button("Отчёты портфеля", event -> {
+            if (portfolioId != null) getUI().ifPresent(ui ->
+                    ui.navigate(PortfolioReportView.class, portfolioId));
+        });
+        HorizontalLayout actions = new HorizontalLayout(create, analytics, report, refresh, back, logout);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
 

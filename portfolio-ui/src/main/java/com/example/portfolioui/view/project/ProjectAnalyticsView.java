@@ -11,6 +11,7 @@ import com.example.portfolioui.dto.evm.ProjectAssessmentResponse;
 import com.example.portfolioui.dto.forecast.ForecastResponse;
 import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.ui.UiNotifications;
+import com.example.portfolioui.view.report.ProjectReportView;
 import com.example.portfolioui.view.portfolio.ProjectStatusLabels;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -86,7 +87,10 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         Button back = new Button("Назад к проекту", event -> {
             if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectDetailsView.class, project.id()));
         });
-        HorizontalLayout header = new HorizontalLayout(title, back);
+        Button reportsButton = new Button("Отчёты", event -> {
+            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectReportView.class, project.id()));
+        });
+        HorizontalLayout header = new HorizontalLayout(title, reportsButton, back);
         header.setWidthFull();
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.expand(title);
