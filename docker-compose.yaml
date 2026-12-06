@@ -1,0 +1,65 @@
+name: portfolio-monitoring
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-portfolio_monitoring}
+      POSTGRES_USER: ${DB_USERNAME:-portfolio_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Specify DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    networks:
+      - internal
+
+  api:
+    build:
+      context: .
+      dockerfile: portfolio-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-portfolio_monitoring}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-portfolio_user}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Specify DB_PASSWORD in .env}
+      APP_JWT_SECRET: ${JWT_SECRET:?Specify JWT_SECRET in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Specify ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Specify ADMIN_PASSWORD in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Specify ADMIN_EMAIL in .env}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8
+    ports:
+      - "127.0.0.1:8081:8081"
+    networks:
+      - internal
+
+  ui:
+    build:
+      context: .
+      dockerfile: portfolio-ui/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      PORTFOLIO_API_BASE_URL: http://api:8081
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - internal
+
+volumes:
+  postgres_data:
+
+networks:
+  internal:
+    driver: bridge
