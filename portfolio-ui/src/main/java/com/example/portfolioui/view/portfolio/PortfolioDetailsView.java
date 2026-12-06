@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.portfolio;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.PortfolioApiClient;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.query.PageQuery;
@@ -28,7 +29,6 @@ import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.security.AuthenticationContext;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.time.LocalDate;
@@ -36,7 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-@Route("portfolios/details")
+@Route(value = "portfolios/details", layout = MainLayout.class)
 @PageTitle("Карточка портфеля | Мониторинг портфеля проектов")
 @RolesAllowed("PORTFOLIO_MANAGER")
 public class PortfolioDetailsView extends VerticalLayout implements HasUrlParameter<Long> {
@@ -69,8 +69,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
     public PortfolioDetailsView(
             PortfolioApiClient portfolios,
             ProjectApiClient projects,
-            UiNotifications notifications,
-            AuthenticationContext authenticationContext
+            UiNotifications notifications
     ) {
         this.portfolios = portfolios;
         this.projects = projects;
@@ -80,7 +79,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         setPadding(true);
         setSpacing(true);
 
-        add(buildHeader(authenticationContext), loadError, buildFilters());
+        add(buildHeader(), loadError, buildFilters());
         configureGrid();
         add(grid, buildPager());
         expand(grid);
@@ -98,7 +97,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         loadPortfolio();
     }
 
-    private VerticalLayout buildHeader(AuthenticationContext authenticationContext) {
+    private VerticalLayout buildHeader() {
         title.getStyle().set("margin", "0");
         description.getStyle().set("margin", "0");
         VerticalLayout heading = new VerticalLayout(title, description, managerInfo);
@@ -114,12 +113,11 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         Button refresh = new Button("Обновить", event -> loadPortfolio());
         Button back = new Button("К портфелям", event ->
                 getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
-        Button logout = new Button("Выйти", event -> authenticationContext.logout());
         Button report = new Button("Отчёты портфеля", event -> {
             if (portfolioId != null) getUI().ifPresent(ui ->
                     ui.navigate(PortfolioReportView.class, portfolioId));
         });
-        HorizontalLayout actions = new HorizontalLayout(create, analytics, report, refresh, back, logout);
+        HorizontalLayout actions = new HorizontalLayout(create, analytics, report, refresh, back);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
 
@@ -177,18 +175,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         grid.addColumn(ProjectResponse::managerName).setHeader("Руководитель").setAutoWidth(true);
         grid.addColumn(item -> formatDate(item.startDate())).setHeader("Начало").setAutoWidth(true);
         grid.addColumn(item -> formatDate(item.endDate())).setHeader("Завершение").setAutoWidth(true);
-        grid.addComponentColumn(item -> {
-            Span badge = new Span(ProjectStatusLabels.label(item.status()));
-            badge.getElement().getThemeList().add("badge");
-            if (item.status() == ProjectStatus.COMPLETED) {
-                badge.getElement().getThemeList().add("success");
-            } else if (item.status() == ProjectStatus.CANCELLED) {
-                badge.getElement().getThemeList().add("error");
-            } else if (item.status() == ProjectStatus.IN_PROGRESS) {
-                badge.getElement().getThemeList().add("contrast");
-            }
-            return badge;
-        }).setHeader("Статус").setAutoWidth(true);
+        grid.addComponentColumn(item -> ProjectStatusLabels.badge(item.status())).setHeader("Статус").setAutoWidth(true);
         grid.addComponentColumn(this::projectActions).setHeader("Действия").setAutoWidth(true);
     }
 

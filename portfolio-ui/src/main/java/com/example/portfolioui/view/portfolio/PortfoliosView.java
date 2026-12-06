@@ -1,11 +1,11 @@
 package com.example.portfolioui.view.portfolio;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.PortfolioApiClient;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
 import com.example.portfolioui.dto.portfolio.PortfolioResponse;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.MainView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
@@ -19,13 +19,12 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.security.AuthenticationContext;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@Route("portfolios")
+@Route(value = "portfolios", layout = MainLayout.class)
 @PageTitle("Портфели | Мониторинг портфеля проектов")
 @RolesAllowed("PORTFOLIO_MANAGER")
 public class PortfoliosView extends VerticalLayout {
@@ -45,8 +44,7 @@ public class PortfoliosView extends VerticalLayout {
 
     public PortfoliosView(
             PortfolioApiClient portfolios,
-            UiNotifications notifications,
-            AuthenticationContext authenticationContext
+            UiNotifications notifications
     ) {
         this.portfolios = portfolios;
         this.notifications = notifications;
@@ -54,17 +52,17 @@ public class PortfoliosView extends VerticalLayout {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        add(buildHeader(authenticationContext), buildFilters());
+        add(buildHeader(), buildFilters());
         configureGrid();
         add(grid, buildPager());
         expand(grid);
         load();
     }
 
-    private HorizontalLayout buildHeader(AuthenticationContext authenticationContext) {
+    private HorizontalLayout buildHeader() {
         H2 title = new H2("Мои портфели");
         title.getStyle().set("margin", "0");
-        Paragraph subtitle = new Paragraph("Портфели, которыми вы управляете, и входящие в них проекты.");
+        Paragraph subtitle = new Paragraph("Портфели под вашим управлением.");
         subtitle.getStyle().set("margin", "0");
         VerticalLayout heading = new VerticalLayout(title, subtitle);
         heading.setPadding(false);
@@ -77,11 +75,8 @@ public class PortfoliosView extends VerticalLayout {
                 }).open());
         create.getElement().getThemeList().add("primary");
         Button refresh = new Button("Обновить", event -> load());
-        Button home = new Button("На главную", event ->
-                getUI().ifPresent(ui -> ui.navigate(MainView.class)));
-        Button logout = new Button("Выйти", event -> authenticationContext.logout());
 
-        HorizontalLayout actions = new HorizontalLayout(create, refresh, home, logout);
+        HorizontalLayout actions = new HorizontalLayout(create, refresh);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         HorizontalLayout header = new HorizontalLayout(heading, actions);

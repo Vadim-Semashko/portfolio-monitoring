@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.portfolio;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.AnalyticsApiClient;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.query.PageQuery;
@@ -39,7 +40,7 @@ import jakarta.annotation.security.RolesAllowed;
 import java.time.LocalDate;
 import java.util.List;
 
-@Route("portfolios/analytics")
+@Route(value = "portfolios/analytics", layout = MainLayout.class)
 @PageTitle("Сводная аналитика портфеля | Мониторинг портфеля проектов")
 @RolesAllowed("PORTFOLIO_MANAGER")
 public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlParameter<Long> {
@@ -295,7 +296,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
     private void configureGrid() {
         grid.addColumn(row -> row.project().name()).setHeader("Проект").setAutoWidth(true);
         grid.addColumn(row -> row.project().managerName()).setHeader("Руководитель").setAutoWidth(true);
-        grid.addColumn(row -> ProjectStatusLabels.label(row.project().status()))
+        grid.addComponentColumn(row -> ProjectStatusLabels.badge(row.project().status()))
                 .setHeader("Статус").setAutoWidth(true);
         grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().bac()))
                 .setHeader("BAC").setAutoWidth(true);

@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.project;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.ProjectPlanApiClient;
 import com.example.portfolioui.client.TaskApiClient;
@@ -40,7 +41,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@Route("projects/details")
+@Route(value = "projects/details", layout = MainLayout.class)
 @PageTitle("Проект | Мониторинг портфеля проектов")
 @RolesAllowed({"PORTFOLIO_MANAGER", "PROJECT_MANAGER"})
 public class ProjectDetailsView extends VerticalLayout implements HasUrlParameter<Long> {
@@ -131,7 +132,7 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         Button analytics = new Button("Аналитика", event -> {
             if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectAnalyticsView.class, project.id()));
         });
-        Button back = new Button("Назад к проектам", event -> navigateBack());
+        Button back = new Button(isProjectManager ? "К проектам" : "К портфелю", event -> navigateBack());
         Button report = new Button("Отчёты", event -> {
             if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectReportView.class, project.id()));
         });

@@ -7,7 +7,7 @@ import com.example.portfolioui.dto.user.UserResponse;
 import com.example.portfolioui.dto.user.UserRole;
 import com.example.portfolioui.security.ApiUserPrincipal;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.MainView;
+import com.example.portfolioui.view.MainLayout;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -28,7 +28,7 @@ import jakarta.annotation.security.RolesAllowed;
 
 import java.util.List;
 
-@Route("admin/users")
+@Route(value = "admin/users", layout = MainLayout.class)
 @PageTitle("Пользователи | Мониторинг портфеля проектов")
 @RolesAllowed("ADMIN")
 public class AdminUsersView extends VerticalLayout {
@@ -76,7 +76,7 @@ public class AdminUsersView extends VerticalLayout {
         H2 title = new H2("Пользователи");
         title.getStyle().set("margin", "0");
         Paragraph description = new Paragraph(
-                "Учётные записи, роли и доступ к системе. Логин после создания не изменяется."
+                "Учётные записи, роли и доступ к системе."
         );
         description.getStyle().set("margin", "0");
         VerticalLayout heading = new VerticalLayout(title, description);
@@ -86,11 +86,8 @@ public class AdminUsersView extends VerticalLayout {
         Button create = new Button("Новый пользователь", event -> openCreateDialog());
         create.getElement().getThemeList().add("primary");
         Button refresh = new Button("Обновить", event -> load());
-        Button home = new Button("На главную", event ->
-                getUI().ifPresent(ui -> ui.navigate(MainView.class)));
-        Button logout = new Button("Выйти", event -> authenticationContext.logout());
 
-        HorizontalLayout actions = new HorizontalLayout(create, refresh, home, logout);
+        HorizontalLayout actions = new HorizontalLayout(create, refresh);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         actions.setWrap(true);
 

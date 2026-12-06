@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.project;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.AnalyticsApiClient;
 import com.example.portfolioui.client.EarnedValueApiClient;
 import com.example.portfolioui.client.ForecastApiClient;
@@ -31,7 +32,7 @@ import jakarta.annotation.security.RolesAllowed;
 import java.time.LocalDate;
 import java.util.List;
 
-@Route("projects/analytics")
+@Route(value = "projects/analytics", layout = MainLayout.class)
 @PageTitle("Аналитика проекта | Мониторинг портфеля проектов")
 @RolesAllowed({"PORTFOLIO_MANAGER", "PROJECT_MANAGER"})
 public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParameter<Long> {

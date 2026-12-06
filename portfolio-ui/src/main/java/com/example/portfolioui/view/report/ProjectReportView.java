@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.report;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.ReportApiClient;
 import com.example.portfolioui.client.query.ReportSelection;
@@ -31,7 +32,7 @@ import jakarta.annotation.security.RolesAllowed;
 
 import java.util.List;
 
-@Route("projects/reports")
+@Route(value = "projects/reports", layout = MainLayout.class)
 @PageTitle("Отчёты проекта | Мониторинг портфеля проектов")
 @RolesAllowed({"PORTFOLIO_MANAGER", "PROJECT_MANAGER"})
 public class ProjectReportView extends VerticalLayout implements HasUrlParameter<Long> {

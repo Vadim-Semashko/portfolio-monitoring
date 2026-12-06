@@ -1,12 +1,12 @@
 package com.example.portfolioui.view.project;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.ProjectApiClient;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
 import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.dto.project.ProjectStatus;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.MainView;
 import com.example.portfolioui.view.portfolio.ProjectStatusLabels;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -27,7 +27,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@Route("projects")
+@Route(value = "projects", layout = MainLayout.class)
 @PageTitle("Проекты | Мониторинг портфеля проектов")
 @RolesAllowed({"PORTFOLIO_MANAGER", "PROJECT_MANAGER"})
 public class ProjectsView extends VerticalLayout {
@@ -54,11 +54,10 @@ public class ProjectsView extends VerticalLayout {
 
         H2 title = new H2("Проекты");
         title.getStyle().set("margin", "0");
-        Paragraph description = new Paragraph("Доступные вам проекты. Руководитель проекта может изменять план своих проектов.");
+        Paragraph description = new Paragraph("Проекты, доступные для работы и мониторинга.");
         description.getStyle().set("margin", "0");
         Button refresh = new Button("Обновить", event -> load());
-        Button home = new Button("На главную", event -> getUI().ifPresent(ui -> ui.navigate(MainView.class)));
-        HorizontalLayout actions = new HorizontalLayout(refresh, home);
+        HorizontalLayout actions = new HorizontalLayout(refresh);
         actions.setWrap(true);
         VerticalLayout heading = new VerticalLayout(title, description);
         heading.setSpacing(false);
@@ -113,7 +112,7 @@ public class ProjectsView extends VerticalLayout {
         grid.addColumn(ProjectResponse::managerName).setHeader("Руководитель").setAutoWidth(true);
         grid.addColumn(p -> date(p.startDate())).setHeader("Начало").setAutoWidth(true);
         grid.addColumn(p -> date(p.endDate())).setHeader("Завершение").setAutoWidth(true);
-        grid.addColumn(p -> ProjectStatusLabels.label(p.status())).setHeader("Статус").setAutoWidth(true);
+        grid.addComponentColumn(p -> ProjectStatusLabels.badge(p.status())).setHeader("Статус").setAutoWidth(true);
         grid.addComponentColumn(p -> {
             Button open = new Button("Открыть", e -> getUI().ifPresent(ui ->
                     ui.navigate(ProjectDetailsView.class, p.id())));
