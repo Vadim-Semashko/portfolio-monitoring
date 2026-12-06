@@ -12,11 +12,8 @@ import com.example.portfolioui.dto.evm.ProjectAssessmentResponse;
 import com.example.portfolioui.dto.forecast.ForecastResponse;
 import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.report.ProjectReportView;
-import com.example.portfolioui.view.portfolio.ProjectStatusLabels;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -42,8 +39,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
     private final ForecastApiClient forecasts;
     private final UiNotifications notifications;
 
-    private final H2 title = new H2("Аналитика проекта");
-    private final Paragraph projectInfo = new Paragraph();
+    private final ProjectWorkspaceHeader workspace = new ProjectWorkspaceHeader(ProjectWorkspaceHeader.Section.ANALYTICS);
     private final DatePicker reportDate = new DatePicker("Отчётная дата");
     private final Span selectedInfo = new Span();
     private final Span dateError = new Span();
@@ -72,10 +68,9 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         this.notifications = notifications;
         this.history = new CalculationHistoryPanel(evm, forecasts, notifications, this::showSavedDate);
 
-        setSizeFull();
+        setWidthFull();
         setSpacing(true);
         setPadding(true);
-        title.getStyle().set("margin", "0");
         reportDate.setValue(LocalDate.now());
         reportDate.setWidth("180px");
         calculateEvm.getElement().getThemeList().add("primary");
@@ -85,22 +80,14 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         calculateEvm.addClickListener(event -> performEvmCalculation());
         calculateForecast.addClickListener(event -> performForecastCalculation());
 
-        Button back = new Button("Назад к проекту", event -> {
-            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectDetailsView.class, project.id()));
-        });
-        Button reportsButton = new Button("Отчёты", event -> {
-            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectReportView.class, project.id()));
-        });
-        HorizontalLayout header = new HorizontalLayout(title, reportsButton, back);
-        header.setWidthFull();
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.expand(title);
-        header.setWrap(true);
         dateError.getStyle().set("color", "var(--lumo-error-text-color)");
-        add(header, projectInfo, buildControls(), dateError,
-                new Paragraph("Просмотр показывает только сохранённые расчёты. После отдельного "
-                        + "пересчёта EVM прежний прогноз может устареть — для его обновления "
-                        + "выполните «Рассчитать прогноз»."), selectedInfo);
+        Span calculationHint = new Span("Прогноз включает пересчёт EVM. Отдельный пересчёт EVM может сделать прежний прогноз неактуальным.");
+        calculationHint.getStyle().set("color", "var(--lumo-secondary-text-color, #64748b)")
+                .set("font-size", "var(--lumo-font-size-s, 0.875rem)");
+        add(workspace, buildControls(), calculationHint, dateError, selectedInfo);
+        calculateEvm.setTooltipText("Пересчитывает показатели EVM. Сохранённый прогноз может устареть.");
+        calculateForecast.setTooltipText("Пересчитывает EVM и прогноз стоимости и сроков.");
+        viewLatest.setTooltipText("Показывает последний сохранённый расчёт, не выполняя новый.");
         evmDetails.setPadding(false);
         evmDetails.setWidthFull();
         forecastDetails.setPadding(false);
@@ -119,9 +106,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         }
         try {
             project = projects.get(projectId);
-            title.setText("Аналитика: " + project.name());
-            projectInfo.setText("Портфель: " + project.portfolioName() + " · Статус: "
-                    + ProjectStatusLabels.label(project.status()));
+            workspace.showProject(project);
             boolean calculable = AnalyticsUiRules.canCalculate(project.status());
             calculateEvm.setEnabled(calculable);
             calculateForecast.setEnabled(calculable);
@@ -129,8 +114,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
             loadAnalytics(null);
         } catch (RuntimeException error) {
             project = null;
-            title.setText("Аналитика недоступна");
-            projectInfo.setText("Не удалось получить сведения о проекте или доступ запрещён.");
+            workspace.unavailable();
             calculateEvm.setEnabled(false);
             calculateForecast.setEnabled(false);
             history.clearProject();

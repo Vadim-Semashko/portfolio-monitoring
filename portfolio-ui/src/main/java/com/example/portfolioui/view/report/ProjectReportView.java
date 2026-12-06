@@ -12,17 +12,13 @@ import com.example.portfolioui.dto.report.ProjectReportEntryResponse;
 import com.example.portfolioui.dto.report.ProjectReportResponse;
 import com.example.portfolioui.ui.UiNotifications;
 import com.example.portfolioui.view.project.AnalyticsUiLabels;
-import com.example.portfolioui.view.project.ProjectAnalyticsView;
-import com.example.portfolioui.view.project.ProjectDetailsView;
+import com.example.portfolioui.view.project.ProjectWorkspaceHeader;
 import com.example.portfolioui.view.project.ProjectsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
@@ -41,8 +37,7 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
     private final UiNotifications notifications;
     private final ReportCriteriaPanel criteria = new ReportCriteriaPanel();
     private final ReportExportPanel exportPanel;
-    private final H2 title = new H2("Отчёт по проекту");
-    private final Span subtitle = new Span();
+    private final ProjectWorkspaceHeader workspace = new ProjectWorkspaceHeader(ProjectWorkspaceHeader.Section.REPORTS);
     private final Span reportInfo = new Span("Выберите дату или период и сформируйте отчёт.");
     private final Grid<ProjectReportEntryResponse> grid = new Grid<>(ProjectReportEntryResponse.class, false);
     private final VerticalLayout rowDetails = new VerticalLayout();
@@ -65,7 +60,6 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
         setWidthFull();
         setPadding(true);
         setSpacing(true);
-        title.getStyle().set("margin", "0");
         generate.getElement().getThemeList().add("primary");
         generate.addClickListener(event -> loadReport());
         criteria.onChange(this::invalidate);
@@ -77,9 +71,8 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
         rowDetails.setPadding(false);
         rowDetails.setWidthFull();
 
-        add(buildHeader(), new Paragraph(
-                "Отчёт формируется только из ранее сохранённых расчётов EVM и прогнозов. "
-                        + "Новые расчёты при просмотре и экспорте не выполняются."),
+        generate.setTooltipText("Отчёт использует ранее сохранённые расчёты EVM и прогнозы.");
+        add(workspace,
                 criteria, generate, reportInfo, new H3("Сохранённые расчёты"), grid,
                 rowDetails, new H3("Экспорт"), exportPanel);
         invalidate();
@@ -95,37 +88,14 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
         invalidate();
         try {
             ProjectResponse project = projects.get(id);
-            title.setText("Отчёты проекта: " + project.name());
-            subtitle.setText("Портфель: " + project.portfolioName()
-                    + " · Руководитель: " + project.managerName());
+            workspace.showProject(project);
             generate.setEnabled(true);
         } catch (RuntimeException exception) {
             projectId = null;
             generate.setEnabled(false);
-            title.setText("Отчёты проекта недоступны");
-            subtitle.setText("Нет доступа к проекту либо он не существует.");
+            workspace.unavailable();
             notifications.error(exception);
         }
-    }
-
-    private HorizontalLayout buildHeader() {
-        VerticalLayout heading = new VerticalLayout(title, subtitle);
-        heading.setPadding(false);
-        heading.setSpacing(false);
-        Button toProject = new Button("К проекту", event -> {
-            if (projectId != null) getUI().ifPresent(ui -> ui.navigate(ProjectDetailsView.class, projectId));
-        });
-        Button toAnalytics = new Button("Аналитика", event -> {
-            if (projectId != null) getUI().ifPresent(ui -> ui.navigate(ProjectAnalyticsView.class, projectId));
-        });
-        HorizontalLayout actions = new HorizontalLayout(toProject, toAnalytics);
-        actions.setWrap(true);
-        HorizontalLayout header = new HorizontalLayout(heading, actions);
-        header.setWidthFull();
-        header.setWrap(true);
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.expand(heading);
-        return header;
     }
 
     private void configureGrid() {

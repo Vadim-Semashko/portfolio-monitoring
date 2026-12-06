@@ -13,13 +13,11 @@ import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.dto.task.TaskResponse;
 import com.example.portfolioui.security.ApiUserPrincipal;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.report.ProjectReportView;
-import com.example.portfolioui.view.portfolio.ProjectStatusLabels;
 import com.example.portfolioui.view.portfolio.PortfolioDetailsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -55,13 +53,14 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private final UiNotifications notifications;
     private final boolean isProjectManager;
 
-    private final H2 title = new H2("Карточка проекта");
-    private final Paragraph projectInfo = new Paragraph();
+    private final ProjectWorkspaceHeader workspace = new ProjectWorkspaceHeader(ProjectWorkspaceHeader.Section.OVERVIEW);
+    private final Span managerInfo = new Span("—");
     private final Paragraph projectDescription = new Paragraph();
-    private final Span statusInfo = new Span();
+    private final Span projectDates = new Span("—");
     private final H3 planTitle = new H3("План проекта");
-    private final Span planInfo = new Span();
-    private final Span budgetInfo = new Span();
+    private final Span planInfo = new Span("—");
+    private final Span budgetInfo = new Span("—");
+    private final HorizontalLayout planMetrics = new HorizontalLayout();
     private final Paragraph noPlan = new Paragraph();
     private final Button createPlan = new Button("Создать план");
     private final Button editPlan = new Button("Изменить сроки плана");
@@ -98,17 +97,25 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         this.isProjectManager = principal.authorities().stream()
                 .anyMatch(authority -> "ROLE_PROJECT_MANAGER".equals(authority.getAuthority()));
 
-        setSizeFull();
+        setWidthFull();
         setPadding(true);
         setSpacing(true);
-        title.getStyle().set("margin", "0");
         projectDescription.getStyle().set("margin", "0");
         planTitle.getStyle().set("margin-bottom", "0");
-        add(buildHeader(), projectDescription, statusInfo, buildPlanSection());
-        add(new H3("Работы проекта"), buildFilters());
+        add(workspace, buildHeader(), buildProjectSummary(), buildPlanSection());
         configureGrid();
-        add(grid, buildPager());
-        expand(grid);
+        grid.setHeight("420px");
+        grid.getElement().getThemeList().add("row-stripes");
+        H3 worksTitle = new H3("Работы проекта");
+        worksTitle.getStyle().set("margin", "0");
+        HorizontalLayout worksHeader = new HorizontalLayout(worksTitle, createTask);
+        worksHeader.setWidthFull();
+        worksHeader.setAlignItems(FlexComponent.Alignment.CENTER);
+        worksHeader.expand(worksTitle);
+        worksHeader.setWrap(true);
+        VerticalLayout works = new VerticalLayout(worksHeader, buildFilters(), grid, buildPager());
+        styleSection(works);
+        add(works);
         setUnavailable();
     }
 
@@ -122,29 +129,30 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     }
 
     private HorizontalLayout buildHeader() {
-        VerticalLayout heading = new VerticalLayout(title, projectInfo);
-        heading.setPadding(false);
-        heading.setSpacing(false);
-
         Button refresh = new Button("Обновить", event -> {
             if (project != null) loadProject(project.id());
         });
-        Button analytics = new Button("Аналитика", event -> {
-            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectAnalyticsView.class, project.id()));
-        });
-        Button back = new Button(isProjectManager ? "К проектам" : "К портфелю", event -> navigateBack());
-        Button report = new Button("Отчёты", event -> {
-            if (project != null) getUI().ifPresent(ui -> ui.navigate(ProjectReportView.class, project.id()));
-        });
-        HorizontalLayout actions = new HorizontalLayout(refresh, analytics, report, back);
+        Button back = new Button("К портфелю", event -> navigateBack());
+        back.setVisible(!isProjectManager);
+        refresh.getElement().getThemeList().add("tertiary");
+        back.getElement().getThemeList().add("tertiary");
+        HorizontalLayout actions = new HorizontalLayout(refresh, back);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        HorizontalLayout header = new HorizontalLayout(heading, actions);
-        header.setWidthFull();
-        header.expand(heading);
-        header.setWrap(true);
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        return header;
+        return actions;
+    }
+
+    private VerticalLayout buildProjectSummary() {
+        H3 heading = new H3("Сведения о проекте");
+        heading.getStyle().set("margin", "0");
+        HorizontalLayout metrics = new HorizontalLayout(
+                metric("Руководитель проекта", managerInfo),
+                metric("Сроки проекта", projectDates));
+        metrics.setWrap(true);
+        metrics.setWidthFull();
+        VerticalLayout summary = new VerticalLayout(heading, metrics, projectDescription);
+        styleSection(summary);
+        return summary;
     }
 
     private VerticalLayout buildPlanSection() {
@@ -153,12 +161,40 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         createTask.addClickListener(event -> openTaskDialog(null));
         createPlan.getElement().getThemeList().add("primary");
         createTask.getElement().getThemeList().add("primary");
-        HorizontalLayout actions = new HorizontalLayout(createPlan, editPlan, createTask);
+        planTitle.getStyle().set("margin", "0");
+        planMetrics.add(metric("Бюджет плана", budgetInfo), metric("Сроки плана", planInfo));
+        planMetrics.setWidthFull();
+        planMetrics.setWrap(true);
+        noPlan.getStyle().set("margin", "0").set("color", "var(--lumo-secondary-text-color, #64748b)");
+        HorizontalLayout actions = new HorizontalLayout(createPlan, editPlan);
         actions.setWrap(true);
-        VerticalLayout box = new VerticalLayout(planTitle, planInfo, budgetInfo, noPlan, actions);
-        box.setPadding(false);
-        box.setSpacing(true);
+        VerticalLayout box = new VerticalLayout(planTitle, planMetrics, noPlan, actions);
+        styleSection(box);
         return box;
+    }
+
+    private static Div metric(String label, Span value) {
+        Span caption = new Span(label);
+        caption.getStyle().set("font-size", "var(--lumo-font-size-s, 0.875rem)")
+                .set("color", "var(--lumo-secondary-text-color, #64748b)");
+        value.getStyle().set("font-weight", "600").set("font-size", "1.1rem")
+                .set("overflow-wrap", "anywhere");
+        Div card = new Div(caption, value);
+        card.getStyle().set("display", "flex").set("flex-direction", "column")
+                .set("gap", "0.35rem").set("padding", "0.9rem")
+                .set("flex", "1 1 220px").set("min-width", "0")
+                .set("background", "var(--lumo-contrast-5pct, #f6f8fa)")
+                .set("border-radius", "var(--lumo-border-radius-m, 8px)");
+        return card;
+    }
+
+    private static void styleSection(VerticalLayout section) {
+        section.setWidthFull();
+        section.setPadding(true);
+        section.setSpacing(true);
+        section.getStyle().set("box-sizing", "border-box")
+                .set("border", "1px solid var(--lumo-contrast-10pct, #e2e8f0)")
+                .set("border-radius", "var(--lumo-border-radius-l, 12px)");
     }
 
     private HorizontalLayout buildFilters() {
@@ -195,7 +231,7 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         grid.addColumn(task -> date(task.plannedEndDate())).setHeader("Завершение").setAutoWidth(true);
         grid.addColumn(task -> amount(task.plannedCost())).setHeader("Плановая стоимость").setAutoWidth(true);
         grid.addComponentColumn(task -> {
-            Button activity = new Button("Учёт", event -> openTaskActivity(task));
+            Button activity = new Button("Выполнение и затраты", event -> openTaskActivity(task));
             activity.getElement().getThemeList().add("small");
             HorizontalLayout actions = new HorizontalLayout(activity);
             actions.setSpacing(true);
@@ -244,19 +280,19 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private void loadProject(long projectId) {
         try {
             project = projects.get(projectId);
-            title.setText(project.name());
-            projectInfo.setText("Портфель: " + project.portfolioName() + " · Руководитель: " + project.managerName());
-            projectDescription.setText(project.description() == null || project.description().isBlank()
-                    ? "Описание проекта не указано." : project.description());
-            statusInfo.setText("Статус: " + ProjectStatusLabels.label(project.status())
-                    + " · Сроки проекта: " + date(project.startDate()) + " — " + date(project.endDate()));
+            workspace.showProject(project);
+            managerInfo.setText(project.managerName() == null ? "—" : project.managerName());
+            projectDates.setText(date(project.startDate()) + " — " + date(project.endDate()));
+            boolean hasDescription = project.description() != null && !project.description().isBlank();
+            projectDescription.setText(hasDescription ? project.description() : "");
+            projectDescription.setVisible(hasDescription);
             loadPlan();
         } catch (RuntimeException exception) {
             project = null;
-            title.setText("Проект недоступен");
-            projectInfo.setText("Не удалось загрузить проект или у вас нет прав на просмотр.");
-            projectDescription.setText("");
-            statusInfo.setText("");
+            workspace.unavailable();
+            managerInfo.setText("—");
+            projectDates.setText("—");
+            projectDescription.setVisible(false);
             setUnavailable();
             notifications.error(exception);
         }
@@ -265,9 +301,11 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private void loadPlan() {
         try {
             plan = plans.get(project.id());
-            planInfo.setText("Сроки плана: " + date(plan.plannedStartDate()) + " — " + date(plan.plannedEndDate()));
-            budgetInfo.setText("Бюджет плана: " + amount(plan.budget()));
+            planInfo.setText(date(plan.plannedStartDate()) + " — " + date(plan.plannedEndDate()));
+            budgetInfo.setText(amount(plan.budget()));
             noPlan.setText("");
+            noPlan.setVisible(false);
+            planMetrics.setVisible(true);
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().value() != 404) {
                 plan = null;
@@ -278,7 +316,9 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
             plan = null;
             planInfo.setText("");
             budgetInfo.setText("");
-            noPlan.setText("План пока не создан. После создания можно добавлять работы.");
+            noPlan.setText(isProjectManager ? "Создайте план, чтобы добавить работы." : "План проекта ещё не создан.");
+            noPlan.setVisible(true);
+            planMetrics.setVisible(false);
         } catch (RuntimeException exception) {
             plan = null;
             setUnavailable();
@@ -300,6 +340,8 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         planInfo.setText("");
         budgetInfo.setText("");
         noPlan.setText("");
+        noPlan.setVisible(false);
+        planMetrics.setVisible(false);
         createPlan.setVisible(false);
         editPlan.setVisible(false);
         createTask.setVisible(false);
