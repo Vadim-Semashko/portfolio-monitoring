@@ -10,16 +10,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
-final class AnalyticsChartSvg {
-    static final String PLAN = "#2563eb", EARNED = "#0f766e", ACTUAL = "#b45309";
-    static final String POSITIVE = "#15803d", NEGATIVE = "#b91c1c", NEUTRAL = "#64748b";
-    record Bar(String label, BigDecimal value, String color) { }
-    record Point(LocalDate date, BigDecimal pv, BigDecimal ev, BigDecimal ac) { }
+public final class AnalyticsChartSvg {
+    public static final String PLAN = "#2563eb", EARNED = "#0f766e", ACTUAL = "#b45309";
+    public static final String POSITIVE = "#15803d", NEGATIVE = "#b91c1c", NEUTRAL = "#64748b";
+    public record Bar(String label, BigDecimal value, String color) { }
+    public record Point(LocalDate date, BigDecimal pv, BigDecimal ev, BigDecimal ac) { }
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yy");
 
     private AnalyticsChartSvg() { }
 
-    static String bars(List<Bar> bars) {
+    public static String bars(List<Bar> bars) {
         int height = 34 + bars.size() * 49;
         StringBuilder svg = start(640, height);
         BigDecimal min = BigDecimal.ZERO, max = BigDecimal.ZERO;
@@ -49,7 +49,7 @@ final class AnalyticsChartSvg {
         return svg.append("</svg>").toString();
     }
 
-    static String trend(List<Point> source) {
+    public static String trend(List<Point> source) {
         List<Point> points = source.stream().filter(p -> p.date() != null)
                 .sorted(Comparator.comparing(Point::date)).toList();
         StringBuilder svg = start(760, 300);
@@ -82,6 +82,53 @@ final class AnalyticsChartSvg {
         legend(svg, 325, "EV — освоено", EARNED);
         legend(svg, 548, "AC — затраты", ACTUAL);
         return svg.append("</svg>").toString();
+    }
+
+    public record IndexRow(String label, BigDecimal cpi, BigDecimal spi) { }
+
+    public static String compareIndices(List<IndexRow> rows) {
+        int height = 72 + rows.size() * 58;
+        StringBuilder svg = start(760, height);
+        BigDecimal min = BigDecimal.ZERO, max = BigDecimal.valueOf(1.2);
+        for (IndexRow row : rows) {
+            for (BigDecimal v : new BigDecimal[]{row.cpi(), row.spi()}) {
+                if (v != null) { min = min.min(v); max = max.max(v); }
+            }
+        }
+        double zero = 228 + 410 * fraction(BigDecimal.ZERO, min, max);
+        double target = 228 + 410 * fraction(BigDecimal.ONE, min, max);
+        line(svg, zero, 36, zero, height - 34, "#cbd5e1", 1);
+        text(svg, target, 19, "Норма = 1", "middle", 12);
+        for (int i = 0; i < rows.size(); i++) {
+            IndexRow row = rows.get(i);
+            int y = 39 + i * 58;
+            String label = row.label() == null ? "—" : row.label();
+            int length = label.codePointCount(0, label.length());
+            if (length > 25) label = label.substring(0, label.offsetByCodePoints(0, 24)) + "…";
+            text(svg, 12, y + 25, label, "start", 12);
+            indexBar(svg, row.cpi(), PLAN, y, zero, min, max);
+            indexBar(svg, row.spi(), EARNED, y + 22, zero, min, max);
+        }
+        svg.append("<line x1=\"").append(n(target)).append("\" x2=\"").append(n(target))
+                .append("\" y1=\"26\" y2=\"").append(height - 34)
+                .append("\" stroke=\"#475569\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/>");
+        line(svg, 230, height - 15, 250, height - 15, PLAN, 4);
+        text(svg, 258, height - 11, "CPI — затраты", "start", 12);
+        line(svg, 440, height - 15, 460, height - 15, EARNED, 4);
+        text(svg, 468, height - 11, "SPI — сроки", "start", 12);
+        return svg.append("</svg>").toString();
+    }
+
+    private static void indexBar(StringBuilder svg, BigDecimal value, String color, int y,
+                                 double zero, BigDecimal min, BigDecimal max) {
+        if (value != null) {
+            double end = 228 + 410 * fraction(value, min, max);
+            svg.append("<rect x=\"").append(n(Math.min(zero, end))).append("\" y=\"").append(y)
+                    .append("\" width=\"").append(n(Math.abs(end - zero)))
+                    .append("\" height=\"16\" rx=\"3\" fill=\"").append(color).append("\"/>");
+            if (value.signum() == 0) circle(svg, zero, y + 8, color);
+        }
+        text(svg, 748, y + 12, value == null ? "Нет данных" : number(value), "end", 12);
     }
 
     private static void series(StringBuilder svg, List<Point> points, Function<Point, BigDecimal> getter,

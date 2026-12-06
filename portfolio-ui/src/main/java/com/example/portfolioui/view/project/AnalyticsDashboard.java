@@ -10,10 +10,10 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-final class AnalyticsDashboard {
+public final class AnalyticsDashboard {
     private AnalyticsDashboard() { }
 
-    static Div section(String title, Component... content) {
+    public static Div section(String title, Component... content) {
         Div block = new Div();
         block.getStyle().set("box-sizing", "border-box").set("width", "100%")
                 .set("min-width", "0").set("padding", "var(--lumo-space-m, 1rem)")
@@ -28,7 +28,7 @@ final class AnalyticsDashboard {
         return block;
     }
 
-    static Div grid(String minWidth, Component... components) {
+    public static Div grid(String minWidth, Component... components) {
         Div grid = new Div(components);
         grid.getStyle().set("display", "grid").set("gap", "0.75rem")
                 .set("width", "100%")
@@ -36,7 +36,7 @@ final class AnalyticsDashboard {
         return grid;
     }
 
-    static Div metric(String title, String value, String hint, String assessment, String color) {
+    public static Div metric(String title, String value, String hint, String assessment, String color) {
         Span label = new Span(title);
         label.getStyle().set("font-weight", "600");
         Span number = new Span(value);
@@ -57,29 +57,33 @@ final class AnalyticsDashboard {
         return card;
     }
 
-    static Span muted(String text) {
+    public static Span muted(String text) {
         Span span = new Span(text);
         span.getStyle().set("font-size", "var(--lumo-font-size-s, 0.875rem)")
                 .set("color", "var(--lumo-secondary-text-color, #64748b)");
         return span;
     }
 
-    static String deviationColor(BigDecimal value) {
+    public static String deviationColor(BigDecimal value) {
         if (value == null || value.signum() == 0) return null;
         return value.signum() > 0 ? "var(--lumo-success-text-color, #15803d)"
                 : "var(--lumo-error-text-color, #b91c1c)";
     }
 
-    static String barColor(BigDecimal value) {
+    public static String barColor(BigDecimal value) {
         return value == null || value.signum() == 0 ? AnalyticsChartSvg.NEUTRAL
                 : value.signum() > 0 ? AnalyticsChartSvg.POSITIVE : AnalyticsChartSvg.NEGATIVE;
     }
 
-    static Div chart(String svg, String alt) {
+    public static Div chart(String svg, String alt) {
+        return chart(svg, alt, "300px");
+    }
+
+    public static Div chart(String svg, String alt, String minWidth) {
         String uri = "data:image/svg+xml;base64," + Base64.getEncoder()
                 .encodeToString(svg.getBytes(StandardCharsets.UTF_8));
         Image image = new Image(uri, alt);
-        image.getStyle().set("width", "100%").set("min-width", "300px")
+        image.getStyle().set("width", "100%").set("min-width", minWidth)
                 .set("height", "auto").set("display", "block");
         Div wrapper = new Div(image);
         wrapper.getStyle().set("width", "100%").set("overflow-x", "auto");

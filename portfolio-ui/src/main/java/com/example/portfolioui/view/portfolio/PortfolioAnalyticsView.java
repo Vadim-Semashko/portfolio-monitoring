@@ -16,6 +16,12 @@ import com.example.portfolioui.dto.project.ProjectStatus;
 import com.example.portfolioui.ui.UiNotifications;
 import com.example.portfolioui.view.report.PortfolioReportView;
 import com.example.portfolioui.view.project.AnalyticsUiLabels;
+import com.example.portfolioui.view.project.AnalyticsDashboard;
+import com.example.portfolioui.view.project.AnalyticsChartSvg;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import com.example.portfolioui.view.project.ProjectAnalyticsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -23,8 +29,6 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -61,6 +65,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
     private final ComboBox<Integer> pageSize = new ComboBox<>("На странице");
     private final Span counts = new Span();
     private final VerticalLayout totals = new VerticalLayout();
+    private final Div comparison = new Div();
     private final Grid<ProjectAnalyticsResponse> grid = new Grid<>(ProjectAnalyticsResponse.class, false);
     private final Span pageInfo = new Span();
     private final Button previous = new Button("Назад");
@@ -78,7 +83,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
         this.projects = projects;
         this.notifications = notifications;
 
-        setSizeFull();
+        setWidthFull();
         setPadding(true);
         setSpacing(true);
         title.getStyle().set("margin", "0");
@@ -91,24 +96,23 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
         refresh.addClickListener(event -> { pageIndex = 0; load(); });
 
         totals.setPadding(false);
-        totals.setSpacing(false);
+        totals.setSpacing(true);
         totals.setWidthFull();
         grid.setWidthFull();
-        grid.setMinHeight("390px");
+        grid.setHeight("440px");
+        comparison.setWidthFull();
+        comparison.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "0.75rem");
+        managerInfo.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        counts.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        refresh.setIcon(VaadinIcon.REFRESH.create());
         configureGrid();
         configureFilters();
 
-        add(buildHeader(), new Paragraph(
-                        "Все показатели взяты из сохранённых расчётов EVM и прогнозов на выбранную дату. "
-                                + "Просмотр ничего не пересчитывает."),
-                buildDateRow(), dateError, buildFilters(),
+        add(buildHeader(),
+                AnalyticsDashboard.section("Параметры анализа", buildDateRow(), dateError, buildFilters(),
+                        AnalyticsDashboard.muted("Используются сохранённые расчёты на выбранную дату. Просмотр не запускает перерасчёт.")),
                 counts, totals,
-                new H3("Сравнение проектов"), grid, buildPager(),
-                new Paragraph("Сводка рассчитывается по всем проектам, подходящим под фильтры, "
-                        + "а не только по текущей странице. Проекты без EVM не участвуют в суммах. "
-                        + "Исторический состав портфеля не отслеживается: показываются проекты, "
-                        + "которые входят в него сейчас."));
-        expand(grid);
+                AnalyticsDashboard.section("Проекты портфеля", grid, buildPager(), comparison));
         clearData("Выберите портфель для просмотра аналитики.");
     }
 
@@ -132,13 +136,11 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
             if (portfolioId != null) getUI().ifPresent(ui ->
                     ui.navigate(PortfolioDetailsView.class, portfolioId));
         });
-        Button all = new Button("Все портфели", event ->
-                getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
         Button reportsButton = new Button("Отчёты", event -> {
             if (portfolioId != null) getUI().ifPresent(ui ->
                     ui.navigate(PortfolioReportView.class, portfolioId));
         });
-        HorizontalLayout actions = new HorizontalLayout(reportsButton, back, all);
+        HorizontalLayout actions = new HorizontalLayout(back, reportsButton);
         actions.setWrap(true);
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();
@@ -248,7 +250,9 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
             managerInfo.setText("Руководитель: " + response.portfolio().managerName()
                     + " · на дату " + AnalyticsUiLabels.date(response.reportDate()));
             renderSummary(response.summary());
-            grid.setItems(result.content() == null ? List.of() : result.content());
+            List<ProjectAnalyticsResponse> rows = result.content() == null ? List.of() : result.content();
+            grid.setItems(rows);
+            renderComparison(rows);
             pageInfo.setText(result.totalElements() == 0
                     ? "Проекты по выбранным фильтрам не найдены"
                     : "Всего: " + result.totalElements() + " · страница " + (pageIndex + 1)
@@ -263,34 +267,122 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
 
     private void renderSummary(PortfolioAnalyticsSummaryResponse summary) {
         totals.removeAll();
-        counts.setText(PortfolioAnalyticsUiLabels.counts(summary));
-        if (summary == null || summary.evm() == null) {
-            totals.add(new Paragraph("Сохранённых расчётов EVM за выбранную дату у подходящих проектов нет."));
-        } else {
-            PortfolioEvmSummaryResponse value = summary.evm();
-            totals.add(new H3("Сводные показатели EVM"));
-            totals.add(metricRow(
-                    "BAC — " + AnalyticsUiLabels.money(value.bac()),
-                    "PV — " + AnalyticsUiLabels.money(value.pv()),
-                    "EV — " + AnalyticsUiLabels.money(value.ev()),
-                    "AC — " + AnalyticsUiLabels.money(value.ac())
-            ));
-            totals.add(metricRow(
-                    "CV — " + AnalyticsUiLabels.money(value.cv()),
-                    "SV — " + AnalyticsUiLabels.money(value.sv()),
-                    "CPI — " + AnalyticsUiLabels.ratio(value.cpi()),
-                    "SPI — " + AnalyticsUiLabels.ratio(value.spi())
-            ));
-            if (value.bac() == null) {
-                totals.add(new Paragraph("BAC недоступен: некоторые исторические расчёты "
-                        + "не содержат сохранённого снимка бюджета."));
-            }
+        if (summary == null) {
+            counts.setText("Сводка недоступна");
+            return;
         }
-        PortfolioForecastSummaryResponse forecast = summary == null ? null : summary.forecast();
-        totals.add(new H3("Сводный прогноз"));
-        totals.add(new Paragraph("Сумма доступных EAC — "
-                + AnalyticsUiLabels.money(forecast == null ? null : forecast.eacTotal())
-                + ". Прогнозы отсутствующих проектов не подставляются автоматически."));
+        counts.setText("Сводка по всем проектам, соответствующим фильтрам · не только по текущей странице");
+        totals.add(AnalyticsDashboard.section("Состояние портфеля",
+                AnalyticsDashboard.grid("170px",
+                        AnalyticsDashboard.metric("Проекты", count(summary.totalProjects()), "По выбранным фильтрам", null, null),
+                        AnalyticsDashboard.metric("С расчётом EVM", count(summary.projectsWithEvm()),
+                                "Без EVM: " + count(summary.projectsWithoutEvm()), null, null),
+                        AnalyticsDashboard.metric("Проблемные", count(summary.problematicProjects()),
+                                "По оценке серверного приложения", null,
+                                summary.problematicProjects() != null && summary.problematicProjects() > 0
+                                        ? "var(--lumo-error-text-color)" : null),
+                        AnalyticsDashboard.metric("С прогнозом", count(summary.projectsWithForecast()),
+                                "EVM без прогноза: " + count(summary.projectsWithEvmWithoutForecast()), null, null)),
+                AnalyticsDashboard.muted("Состав портфеля и статусы проектов — текущие; расчёты — на указанную дату.")));
+
+        PortfolioEvmSummaryResponse value = summary.evm();
+        if (value == null) {
+            totals.add(AnalyticsDashboard.section("Сводные показатели EVM",
+                    AnalyticsDashboard.muted("На выбранную дату нет сохранённых расчётов у подходящих проектов.")));
+        } else {
+            totals.add(AnalyticsDashboard.section("Сводные показатели EVM",
+                    AnalyticsDashboard.grid("185px",
+                            moneyMetric("Бюджет · BAC", value.bac(), "Сумма сохранённых бюджетов"),
+                            moneyMetric("План · PV", value.pv(), "Стоимость запланированных работ"),
+                            moneyMetric("Освоено · EV", value.ev(), "Плановая стоимость выполненных работ"),
+                            moneyMetric("Затраты · AC", value.ac(), "Фактические затраты"),
+                            deviationMetric("Отклонение стоимости · CV", value.cv(), "EV − AC", "Экономия", "Перерасход"),
+                            deviationMetric("Отклонение от графика · SV", value.sv(), "EV − PV", "Опережение", "Отставание"),
+                            indexMetric("Индекс затрат · CPI", value.cpi(), "Σ EV / Σ AC"),
+                            indexMetric("Индекс сроков · SPI", value.spi(), "Σ EV / Σ PV")),
+                    AnalyticsDashboard.grid("320px",
+                            AnalyticsDashboard.section("Объёмы работ и затраты",
+                                    AnalyticsDashboard.chart(AnalyticsChartSvg.bars(List.of(
+                                                    new AnalyticsChartSvg.Bar("PV", value.pv(), AnalyticsChartSvg.PLAN),
+                                                    new AnalyticsChartSvg.Bar("EV", value.ev(), AnalyticsChartSvg.EARNED),
+                                                    new AnalyticsChartSvg.Bar("AC", value.ac(), AnalyticsChartSvg.ACTUAL))),
+                                            "Сводные PV, EV, AC")),
+                            AnalyticsDashboard.section("Отклонения",
+                                    AnalyticsDashboard.chart(AnalyticsChartSvg.bars(List.of(
+                                                    new AnalyticsChartSvg.Bar("CV", value.cv(), AnalyticsDashboard.barColor(value.cv())),
+                                                    new AnalyticsChartSvg.Bar("SV", value.sv(), AnalyticsDashboard.barColor(value.sv())))),
+                                            "Сводные CV и SV"))),
+                    AnalyticsDashboard.muted("Проекты без EVM не входят в суммы. CPI и SPI рассчитаны по суммам, а не как среднее индексов.")));
+            if (value.bac() == null) totals.add(AnalyticsDashboard.muted(
+                    "BAC недоступен: не все исторические расчёты содержат снимок бюджета."));
+        }
+        PortfolioForecastSummaryResponse forecast = summary.forecast();
+        totals.add(AnalyticsDashboard.section("Сводный прогноз",
+                moneyMetric("Сумма доступных EAC", forecast == null ? null : forecast.eacTotal(),
+                        "Прогнозная стоимость проектов, для которых EAC рассчитан"),
+                AnalyticsDashboard.muted("Проекты с отсутствующим EAC не включены. Сумма может охватывать не весь портфель, поэтому напрямую с общим BAC не сравнивается.")));
+    }
+
+    private void renderComparison(List<ProjectAnalyticsResponse> rows) {
+        comparison.removeAll();
+        if (rows.isEmpty()) return;
+        List<AnalyticsChartSvg.Bar> statuses = new ArrayList<>();
+        for (ProjectStatus status : ProjectStatus.values()) {
+            long count = rows.stream().filter(row -> row.project().status() == status).count();
+            String label = switch (status) {
+                case PLANNED -> "План";
+                case IN_PROGRESS -> "В работе";
+                case COMPLETED -> "Завершены";
+                case CANCELLED -> "Отменены";
+            };
+            String color = switch (status) {
+                case PLANNED -> AnalyticsChartSvg.NEUTRAL;
+                case IN_PROGRESS -> AnalyticsChartSvg.PLAN;
+                case COMPLETED -> AnalyticsChartSvg.POSITIVE;
+                case CANCELLED -> AnalyticsChartSvg.NEGATIVE;
+            };
+            statuses.add(new AnalyticsChartSvg.Bar(label, BigDecimal.valueOf(count), color));
+        }
+        List<AnalyticsChartSvg.IndexRow> indices = rows.stream().limit(10)
+                .map(row -> new AnalyticsChartSvg.IndexRow(row.project().name(),
+                        row.evm() == null ? null : row.evm().cpi(),
+                        row.evm() == null ? null : row.evm().spi())).toList();
+        comparison.add(
+                AnalyticsDashboard.section("Статусы проектов на странице",
+                        AnalyticsDashboard.chart(AnalyticsChartSvg.bars(statuses), "Количество проектов по статусам на странице"),
+                        AnalyticsDashboard.muted("Проектов на текущей странице: " + rows.size())),
+                AnalyticsDashboard.section("Сравнение CPI и SPI",
+                        AnalyticsDashboard.chart(AnalyticsChartSvg.compareIndices(indices), "Индексы CPI и SPI по проектам, норма 1", "640px"),
+                        AnalyticsDashboard.muted("Первые " + indices.size() + " из " + rows.size()
+                                + " проектов текущей страницы в порядке таблицы. Полные названия и значения — в таблице.")));
+    }
+
+    private static String count(Integer value) { return value == null ? "—" : value.toString(); }
+
+    private static Div moneyMetric(String title, BigDecimal value, String hint) {
+        return AnalyticsDashboard.metric(title, value == null ? "Нет данных" : AnalyticsUiLabels.money(value),
+                hint, null, null);
+    }
+
+    private static Div deviationMetric(String title, BigDecimal value, String hint, String positive, String negative) {
+        String status = value == null ? null : value.signum() > 0 ? positive : value.signum() < 0 ? negative : "Без отклонения";
+        return AnalyticsDashboard.metric(title, value == null ? "Нет данных" : AnalyticsUiLabels.money(value),
+                hint, status, AnalyticsDashboard.deviationColor(value));
+    }
+
+    private static Div indexMetric(String title, BigDecimal value, String hint) {
+        BigDecimal deviation = value == null ? null : value.subtract(BigDecimal.ONE);
+        String status = deviation == null ? null : deviation.signum() > 0 ? "Выше плана" : deviation.signum() < 0 ? "Ниже плана" : "По плану";
+        return AnalyticsDashboard.metric(title, value == null ? "Нет данных" : AnalyticsUiLabels.ratio(value),
+                hint, status, AnalyticsDashboard.deviationColor(deviation));
+    }
+
+    private static Span coloredValue(BigDecimal value, boolean index) {
+        Span text = new Span(value == null ? "—" : index ? AnalyticsUiLabels.ratio(value) : AnalyticsUiLabels.money(value));
+        BigDecimal deviation = value == null ? null : index ? value.subtract(BigDecimal.ONE) : value;
+        String color = AnalyticsDashboard.deviationColor(deviation);
+        if (color != null) text.getStyle().set("color", color).set("font-weight", "600");
+        return text;
     }
 
     private void configureGrid() {
@@ -300,13 +392,13 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
                 .setHeader("Статус").setAutoWidth(true);
         grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().bac()))
                 .setHeader("BAC").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().cv()))
+        grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().cv(), false))
                 .setHeader("CV").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().sv()))
+        grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().sv(), false))
                 .setHeader("SV").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().cpi()))
+        grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().cpi(), true))
                 .setHeader("CPI").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().spi()))
+        grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().spi(), true))
                 .setHeader("SPI").setAutoWidth(true);
         grid.addColumn(row -> row.forecast() == null ? "—" : AnalyticsUiLabels.money(row.forecast().eac()))
                 .setHeader("EAC").setAutoWidth(true);
@@ -355,24 +447,11 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
     private void clearData(String message) {
         counts.setText(message);
         totals.removeAll();
+        comparison.removeAll();
         grid.setItems(List.of());
         pageInfo.setText("Нет данных");
         previous.setEnabled(false);
         next.setEnabled(false);
-    }
-
-    private static HorizontalLayout metricRow(String... values) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setWidthFull();
-        row.setWrap(true);
-        for (String text : values) {
-            Span metric = new Span(text);
-            metric.getStyle().set("padding", "0.5rem 0.8rem")
-                    .set("background", "var(--lumo-contrast-5pct)")
-                    .set("border-radius", "var(--lumo-border-radius-m)");
-            row.add(metric);
-        }
-        return row;
     }
 
     private enum SortOption {
