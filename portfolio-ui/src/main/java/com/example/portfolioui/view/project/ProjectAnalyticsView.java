@@ -5,6 +5,9 @@ import com.example.portfolioui.client.AnalyticsApiClient;
 import com.example.portfolioui.client.EarnedValueApiClient;
 import com.example.portfolioui.client.ForecastApiClient;
 import com.example.portfolioui.client.ProjectApiClient;
+import com.example.portfolioui.client.query.DateRange;
+import com.example.portfolioui.client.query.PageQuery;
+import com.example.portfolioui.dto.common.PageResponse;
 import com.example.portfolioui.dto.analytics.ProjectAnalyticsResponse;
 import com.example.portfolioui.dto.evm.CalculationWarningResponse;
 import com.example.portfolioui.dto.evm.EarnedValueResponse;
@@ -14,7 +17,7 @@ import com.example.portfolioui.dto.project.ProjectResponse;
 import com.example.portfolioui.ui.UiNotifications;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -26,6 +29,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -49,8 +53,10 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
     private final Button calculateForecast = new Button("Рассчитать прогноз");
     private final VerticalLayout evmDetails = new VerticalLayout();
     private final VerticalLayout forecastDetails = new VerticalLayout();
+    private final VerticalLayout trendDetails = new VerticalLayout();
     private final VerticalLayout warningDetails = new VerticalLayout();
     private final CalculationHistoryPanel history;
+    private final Div historySection;
 
     private ProjectResponse project;
 
@@ -73,7 +79,6 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         setPadding(true);
         reportDate.setValue(LocalDate.now());
         reportDate.setWidth("180px");
-        calculateEvm.getElement().getThemeList().add("primary");
         calculateForecast.getElement().getThemeList().add("primary");
         viewDate.addClickListener(event -> displaySelected());
         viewLatest.addClickListener(event -> loadAnalytics(null));
@@ -81,10 +86,10 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         calculateForecast.addClickListener(event -> performForecastCalculation());
 
         dateError.getStyle().set("color", "var(--lumo-error-text-color)");
-        Span calculationHint = new Span("Прогноз включает пересчёт EVM. Отдельный пересчёт EVM может сделать прежний прогноз неактуальным.");
-        calculationHint.getStyle().set("color", "var(--lumo-secondary-text-color, #64748b)")
-                .set("font-size", "var(--lumo-font-size-s, 0.875rem)");
-        add(workspace, buildControls(), calculationHint, dateError, selectedInfo);
+        selectedInfo.getStyle().set("font-weight", "600");
+        add(workspace, AnalyticsDashboard.section("Отчётная дата и расчёт", buildControls(),
+                AnalyticsDashboard.muted("Просмотр даты не запускает расчёт. Прогноз включает пересчёт EVM."),
+                dateError, selectedInfo));
         calculateEvm.setTooltipText("Пересчитывает показатели EVM. Сохранённый прогноз может устареть.");
         calculateForecast.setTooltipText("Пересчитывает EVM и прогноз стоимости и сроков.");
         viewLatest.setTooltipText("Показывает последний сохранённый расчёт, не выполняя новый.");
@@ -94,7 +99,11 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         forecastDetails.setWidthFull();
         warningDetails.setPadding(false);
         warningDetails.setWidthFull();
-        add(evmDetails, forecastDetails, warningDetails, history);
+        trendDetails.setPadding(false);
+        trendDetails.setWidthFull();
+        historySection = AnalyticsDashboard.section("Сохранённые расчёты", history);
+        historySection.setVisible(false);
+        add(warningDetails, evmDetails, forecastDetails, trendDetails, historySection);
         showEmpty("Выберите проект, чтобы посмотреть аналитику.");
     }
 
@@ -110,14 +119,18 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
             boolean calculable = AnalyticsUiRules.canCalculate(project.status());
             calculateEvm.setEnabled(calculable);
             calculateForecast.setEnabled(calculable);
+            historySection.setVisible(true);
             history.showProject(projectId);
             loadAnalytics(null);
+            refreshTrend();
         } catch (RuntimeException error) {
             project = null;
             workspace.unavailable();
             calculateEvm.setEnabled(false);
             calculateForecast.setEnabled(false);
             history.clearProject();
+            historySection.setVisible(false);
+            trendDetails.removeAll();
             showEmpty("Нет доступных аналитических данных.");
             notifications.error(error);
         }
@@ -145,6 +158,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
             notifications.success("Показатели EVM рассчитаны.");
             loadAnalytics(date);
             history.refresh();
+            refreshTrend();
         } catch (RuntimeException error) {
             notifications.error(error);
         }
@@ -158,6 +172,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
             notifications.success("Прогноз и EVM рассчитаны.");
             loadAnalytics(date);
             history.refresh();
+            refreshTrend();
         } catch (RuntimeException error) {
             notifications.error(error);
         }
@@ -207,92 +222,153 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
 
     private void renderEvm(EarnedValueResponse value) {
         evmDetails.removeAll();
-        evmDetails.add(new H3("Показатели освоенного объёма (EVM)"));
         if (value == null) {
-            evmDetails.add(new Paragraph("За эту дату расчёт EVM не сохранён."));
+            evmDetails.add(AnalyticsDashboard.section("Показатели освоенного объёма (EVM)",
+                    AnalyticsDashboard.muted("За эту дату расчёт EVM не сохранён.")));
             return;
         }
-        evmDetails.add(row(
-                "BAC — " + AnalyticsUiLabels.money(value.bac()),
-                "PV — " + AnalyticsUiLabels.money(value.pv()),
-                "EV — " + AnalyticsUiLabels.money(value.ev()),
-                "AC — " + AnalyticsUiLabels.money(value.ac())
-        ));
-        evmDetails.add(row(
-                "CV — " + AnalyticsUiLabels.money(value.cv()),
-                "SV — " + AnalyticsUiLabels.money(value.sv()),
-                "CPI — " + AnalyticsUiLabels.ratio(value.cpi()),
-                "SPI — " + AnalyticsUiLabels.ratio(value.spi())
-        ));
-        evmDetails.add(new Paragraph("Плановые даты снимка: "
-                + AnalyticsUiLabels.date(value.plannedStartDate()) + " — "
-                + AnalyticsUiLabels.date(value.plannedEndDate())));
         ProjectAssessmentResponse assessment = value.assessment();
-        if (assessment != null) {
-            evmDetails.add(new Paragraph("Отклонение стоимости: "
-                    + AnalyticsUiLabels.cost(assessment.costDeviation())
-                    + "; сроков: " + AnalyticsUiLabels.schedule(assessment.scheduleDeviation())));
-            evmDetails.add(new Paragraph("Эффективность стоимости (CPI): "
-                    + AnalyticsUiLabels.index(assessment.cpiAssessment())
-                    + "; сроков (SPI): " + AnalyticsUiLabels.index(assessment.spiAssessment())));
-            if (Boolean.TRUE.equals(assessment.problematic())) {
-                Span attention = new Span("Проект имеет неблагоприятные показатели исполнения.");
-                attention.getStyle().set("color", "var(--lumo-error-text-color)");
-                evmDetails.add(attention);
-            }
+        Div indicators = AnalyticsDashboard.grid("12rem",
+                metric("Бюджет · BAC", value.bac(), "Полная плановая стоимость работ"),
+                metric("Плановый объём · PV", value.pv(), "Стоимость работ, запланированных к отчётной дате"),
+                metric("Освоенный объём · EV", value.ev(), "Плановая стоимость фактически выполненных работ"),
+                metric("Фактические затраты · AC", value.ac(), "Зарегистрированные затраты к отчётной дате"));
+        Div deviations = AnalyticsDashboard.grid("12rem",
+                AnalyticsDashboard.metric("Отклонение стоимости · CV", AnalyticsUiLabels.money(value.cv()),
+                        "EV − AC; отрицательное значение означает перерасход",
+                        assessment == null ? null : AnalyticsUiLabels.cost(assessment.costDeviation()),
+                        AnalyticsDashboard.deviationColor(value.cv())),
+                AnalyticsDashboard.metric("Отклонение от графика · SV", AnalyticsUiLabels.money(value.sv()),
+                        "EV − PV; измеряется в денежных единицах, не в днях",
+                        assessment == null ? null : AnalyticsUiLabels.schedule(assessment.scheduleDeviation()),
+                        AnalyticsDashboard.deviationColor(value.sv())),
+                AnalyticsDashboard.metric("Индекс затрат · CPI", AnalyticsUiLabels.ratio(value.cpi()),
+                        "EV / AC; значение меньше 1 означает низкую эффективность затрат",
+                        assessment == null ? null : AnalyticsUiLabels.index(assessment.cpiAssessment()),
+                        indexColor(value.cpi())),
+                AnalyticsDashboard.metric("Индекс сроков · SPI", AnalyticsUiLabels.ratio(value.spi()),
+                        "EV / PV; значение меньше 1 означает отставание от плана",
+                        assessment == null ? null : AnalyticsUiLabels.index(assessment.spiAssessment()),
+                        indexColor(value.spi())));
+        Div metrics = AnalyticsDashboard.section("Показатели освоенного объёма (EVM)",
+                indicators, deviations, AnalyticsDashboard.muted("Плановые сроки сохранённого расчёта: "
+                        + AnalyticsUiLabels.date(value.plannedStartDate()) + " — "
+                        + AnalyticsUiLabels.date(value.plannedEndDate())));
+        if (assessment != null && Boolean.TRUE.equals(assessment.problematic())) {
+            Span attention = new Span("Требует внимания: выявлены неблагоприятные показатели исполнения.");
+            attention.getStyle().set("color", "var(--lumo-error-text-color, #b91c1c)").set("font-weight", "600");
+            metrics.add(attention);
         }
+        Div charts = AnalyticsDashboard.grid("23rem",
+                chartSection("План, освоено и затраты", "Денежные единицы · выбранная отчётная дата",
+                        new AnalyticsChartSvg.Bar("PV", value.pv(), AnalyticsChartSvg.PLAN),
+                        new AnalyticsChartSvg.Bar("EV", value.ev(), AnalyticsChartSvg.EARNED),
+                        new AnalyticsChartSvg.Bar("AC", value.ac(), AnalyticsChartSvg.ACTUAL)),
+                chartSection("Отклонения от плана", "Денежные единицы · отрицательные значения слева от нуля",
+                        new AnalyticsChartSvg.Bar("CV", value.cv(), AnalyticsDashboard.barColor(value.cv())),
+                        new AnalyticsChartSvg.Bar("SV", value.sv(), AnalyticsDashboard.barColor(value.sv()))));
+        evmDetails.add(metrics, charts);
     }
 
     private void renderForecast(ForecastResponse value) {
         forecastDetails.removeAll();
-        forecastDetails.add(new H3("Прогноз завершения"));
         if (value == null) {
-            forecastDetails.add(new Paragraph("Прогноз за эту дату не сохранён."));
+            forecastDetails.add(AnalyticsDashboard.section("Прогноз завершения",
+                    AnalyticsDashboard.muted("Прогноз за эту дату не сохранён.")));
             return;
         }
-        forecastDetails.add(row(
-                "EAC — " + AnalyticsUiLabels.money(value.eac()),
-                "Плановая длительность — " + days(value.plannedDuration()),
-                "Прогноз длительности — " + days(value.estimatedDuration()),
-                "Прогноз даты завершения — " + AnalyticsUiLabels.date(value.estimatedEndDate())
-        ));
-        forecastDetails.add(new Paragraph("Плановое завершение из снимка: "
-                + AnalyticsUiLabels.date(value.plannedEndDate())));
+        String costAssessment = value.eac() == null || value.bac() == null ? null
+                : value.eac().compareTo(value.bac()) > 0 ? "Выше бюджета"
+                : value.eac().compareTo(value.bac()) < 0 ? "Ниже бюджета" : "В пределах бюджета";
+        String durationAssessment = value.estimatedDuration() == null || value.plannedDuration() == null ? null
+                : value.estimatedDuration() > value.plannedDuration() ? "Дольше плана"
+                : value.estimatedDuration() < value.plannedDuration() ? "Быстрее плана" : "По плану";
+        forecastDetails.add(AnalyticsDashboard.section("Прогноз завершения",
+                AnalyticsDashboard.grid("14rem",
+                        AnalyticsDashboard.metric("Итоговая стоимость · EAC", AnalyticsUiLabels.money(value.eac()),
+                                "Плановый бюджет: " + AnalyticsUiLabels.money(value.bac()), costAssessment,
+                                value.bac() == null || value.eac() == null ? null
+                                        : AnalyticsDashboard.deviationColor(value.bac().subtract(value.eac()))),
+                        AnalyticsDashboard.metric("Ожидаемая длительность", days(value.estimatedDuration()),
+                                "Плановая длительность: " + days(value.plannedDuration()), durationAssessment,
+                                value.plannedDuration() == null || value.estimatedDuration() == null ? null
+                                        : AnalyticsDashboard.deviationColor(BigDecimal.valueOf((long) value.plannedDuration() - value.estimatedDuration()))),
+                        AnalyticsDashboard.metric("Ожидаемое завершение", AnalyticsUiLabels.date(value.estimatedEndDate()),
+                                "Плановая дата: " + AnalyticsUiLabels.date(value.plannedEndDate()), null, null)),
+                AnalyticsDashboard.grid("23rem",
+                        chartSection("Бюджет и прогноз", "Денежные единицы",
+                                new AnalyticsChartSvg.Bar("BAC", value.bac(), AnalyticsChartSvg.PLAN),
+                                new AnalyticsChartSvg.Bar("EAC", value.eac(), AnalyticsChartSvg.ACTUAL)),
+                        chartSection("План и прогноз срока", "Дни",
+                                new AnalyticsChartSvg.Bar("План", decimal(value.plannedDuration()), AnalyticsChartSvg.PLAN),
+                                new AnalyticsChartSvg.Bar("Прогноз", decimal(value.estimatedDuration()), AnalyticsChartSvg.ACTUAL)))));
+    }
+
+    private void refreshTrend() {
+        trendDetails.removeAll();
+        if (project == null) return;
+        try {
+            PageResponse<EarnedValueResponse> page = evm.history(project.id(), DateRange.all(),
+                    PageQuery.of(0, 100, "reportDate,desc"));
+            List<AnalyticsChartSvg.Point> points = page.content() == null ? List.of() : page.content().stream()
+                    .filter(row -> row.reportDate() != null)
+                    .map(row -> new AnalyticsChartSvg.Point(row.reportDate(), row.pv(), row.ev(), row.ac())).toList();
+            if (points.isEmpty()) {
+                trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
+                        AnalyticsDashboard.muted("График появится после сохранения первого расчёта EVM.")));
+                return;
+            }
+            trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
+                    AnalyticsDashboard.muted("Денежные единицы · последние " + points.size() + " из "
+                            + page.totalElements() + " сохранённых расчётов. Не зависит от выбранной даты и фильтров таблицы."),
+                    AnalyticsDashboard.chart(AnalyticsChartSvg.trend(points),
+                            "Динамика PV, EV и AC по сохранённым отчётным датам"),
+                    AnalyticsDashboard.muted(points.size() == 1
+                            ? "Для линии динамики необходимы расчёты хотя бы за две даты. Сейчас отображается одна точка."
+                            : "Точки соответствуют сохранённым расчётам; отсутствующие значения не заменяются нулями.")));
+        } catch (RuntimeException error) {
+            trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
+                    AnalyticsDashboard.muted("Не удалось загрузить историю для графика.")));
+            notifications.error(error);
+        }
     }
 
     private void renderWarnings(EarnedValueResponse evmValue, ForecastResponse forecastValue) {
         warningDetails.removeAll();
-        warningDetails.add(new H3("Предупреждения"));
-        int count = addWarnings("EVM", evmValue == null ? null : evmValue.warnings());
-        count += addWarnings("Прогноз", forecastValue == null ? null : forecastValue.warnings());
-        if (count == 0) warningDetails.add(new Paragraph("Предупреждений нет."));
+        Div messages = new Div();
+        int count = addWarnings(messages, "EVM", evmValue == null ? null : evmValue.warnings());
+        count += addWarnings(messages, "Прогноз", forecastValue == null ? null : forecastValue.warnings());
+        if (count > 0) warningDetails.add(AnalyticsDashboard.section("Предупреждения · " + count, messages));
     }
 
-    private int addWarnings(String heading, List<CalculationWarningResponse> warnings) {
+    private int addWarnings(Div target, String heading, List<CalculationWarningResponse> warnings) {
         if (warnings == null || warnings.isEmpty()) return 0;
         for (CalculationWarningResponse warning : warnings) {
             Paragraph item = new Paragraph(heading + ": " + AnalyticsUiLabels.warning(warning));
-            item.getStyle().set("color", "var(--lumo-error-text-color)");
-            warningDetails.add(item);
+            item.getStyle().set("color", "var(--lumo-error-text-color)").set("margin", "0.3rem 0");
+            target.add(item);
         }
         return warnings.size();
     }
 
-    private static String days(Integer value) {
-        return value == null ? "—" : value + " дн.";
+    private static Div chartSection(String title, String units, AnalyticsChartSvg.Bar... bars) {
+        return AnalyticsDashboard.section(title, AnalyticsDashboard.muted(units),
+                AnalyticsDashboard.chart(AnalyticsChartSvg.bars(List.of(bars)), title + ". " + units));
     }
 
-    private static HorizontalLayout row(String... texts) {
-        HorizontalLayout layout = new HorizontalLayout();
-        layout.setWidthFull();
-        layout.setWrap(true);
-        for (String text : texts) {
-            Span span = new Span(text);
-            span.getStyle().set("padding", "0.5rem 0.8rem")
-                    .set("background", "var(--lumo-contrast-5pct)")
-                    .set("border-radius", "var(--lumo-border-radius-m)");
-            layout.add(span);
-        }
-        return layout;
+    private static Div metric(String label, BigDecimal value, String hint) {
+        return AnalyticsDashboard.metric(label, AnalyticsUiLabels.money(value), hint, null, null);
+    }
+
+    private static String indexColor(BigDecimal value) {
+        return value == null ? null : AnalyticsDashboard.deviationColor(value.subtract(BigDecimal.ONE));
+    }
+
+    private static BigDecimal decimal(Integer value) {
+        return value == null ? null : BigDecimal.valueOf(value);
+    }
+
+    private static String days(Integer value) {
+        return value == null ? "—" : value + " дн.";
     }
 }

@@ -12,7 +12,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -61,7 +60,6 @@ public final class CalculationHistoryPanel extends VerticalLayout {
 
         setWidthFull();
         setPadding(false);
-        add(new H3("История сохранённых расчётов"));
         add(buildFilters());
         filterError.getStyle().set("color", "var(--lumo-error-text-color)");
         add(filterError);
@@ -145,10 +143,16 @@ public final class CalculationHistoryPanel extends VerticalLayout {
         evmGrid.setHeight("300px");
         evmGrid.addColumn(row -> AnalyticsUiLabels.date(row.reportDate()))
                 .setHeader("Отчётная дата").setAutoWidth(true);
+        evmGrid.addColumn(row -> AnalyticsUiLabels.money(row.pv()))
+                .setHeader("PV").setAutoWidth(true);
         evmGrid.addColumn(row -> AnalyticsUiLabels.money(row.ev()))
                 .setHeader("EV").setAutoWidth(true);
         evmGrid.addColumn(row -> AnalyticsUiLabels.money(row.ac()))
                 .setHeader("AC").setAutoWidth(true);
+        evmGrid.addColumn(row -> AnalyticsUiLabels.money(row.cv()))
+                .setHeader("CV").setAutoWidth(true);
+        evmGrid.addColumn(row -> AnalyticsUiLabels.money(row.sv()))
+                .setHeader("SV").setAutoWidth(true);
         evmGrid.addColumn(row -> AnalyticsUiLabels.ratio(row.cpi()))
                 .setHeader("CPI").setAutoWidth(true);
         evmGrid.addColumn(row -> AnalyticsUiLabels.ratio(row.spi()))
@@ -160,6 +164,8 @@ public final class CalculationHistoryPanel extends VerticalLayout {
         forecastGrid.setHeight("300px");
         forecastGrid.addColumn(row -> AnalyticsUiLabels.date(row.reportDate()))
                 .setHeader("Отчётная дата").setAutoWidth(true);
+        forecastGrid.addColumn(row -> AnalyticsUiLabels.money(row.bac()))
+                .setHeader("BAC").setAutoWidth(true);
         forecastGrid.addColumn(row -> AnalyticsUiLabels.money(row.eac()))
                 .setHeader("EAC").setAutoWidth(true);
         forecastGrid.addColumn(row -> row.estimatedDuration() == null
