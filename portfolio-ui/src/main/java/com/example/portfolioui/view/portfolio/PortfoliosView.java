@@ -12,6 +12,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -49,6 +50,7 @@ public class PortfoliosView extends VerticalLayout {
         this.portfolios = portfolios;
         this.notifications = notifications;
 
+        addClassName("directory-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -73,14 +75,16 @@ public class PortfoliosView extends VerticalLayout {
                     pageIndex = 0;
                     load();
                 }).open());
+        create.setIcon(VaadinIcon.PLUS.create());
         create.getElement().getThemeList().add("primary");
-        Button refresh = new Button("Обновить", event -> load());
+        Button refresh = new Button("Обновить", VaadinIcon.REFRESH.create(), event -> load());
 
         HorizontalLayout actions = new HorizontalLayout(create, refresh);
         actions.setWrap(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();
+        header.addClassName("directory-header");
         header.expand(heading);
         header.setWrap(true);
         header.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -88,6 +92,7 @@ public class PortfoliosView extends VerticalLayout {
     }
 
     private HorizontalLayout buildFilters() {
+        search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setPlaceholder("По названию");
         search.setWidth("320px");
         search.setMaxLength(100);
@@ -110,6 +115,7 @@ public class PortfoliosView extends VerticalLayout {
 
         HorizontalLayout filters = new HorizontalLayout(search, sort, pageSize);
         filters.setWidthFull();
+        filters.addClassName("filter-panel");
         filters.setWrap(true);
         filters.setAlignItems(FlexComponent.Alignment.END);
         return filters;
@@ -117,14 +123,16 @@ public class PortfoliosView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setWidthFull();
+        grid.addClassName("directory-grid");
+        grid.setEmptyStateText("Портфели не найдены. Измените фильтры или выполните обновление.");
         grid.setMinHeight("350px");
         grid.addColumn(PortfolioResponse::name).setHeader("Портфель").setAutoWidth(true);
         grid.addColumn(portfolio -> portfolio.description() == null || portfolio.description().isBlank()
-                        ? "—" : portfolio.description())
+                        ? "–" : portfolio.description())
                 .setHeader("Описание").setAutoWidth(true);
         grid.addColumn(PortfolioResponse::managerName).setHeader("Руководитель").setAutoWidth(true);
         grid.addColumn(portfolio -> portfolio.createdAt() == null
-                        ? "—" : CREATED_FORMAT.format(portfolio.createdAt()))
+                        ? "–" : CREATED_FORMAT.format(portfolio.createdAt()))
                 .setHeader("Создан").setAutoWidth(true);
         grid.addComponentColumn(portfolio -> {
             Button open = new Button("Открыть", event -> getUI().ifPresent(
@@ -155,6 +163,7 @@ public class PortfoliosView extends VerticalLayout {
         });
         HorizontalLayout pager = new HorizontalLayout(pageInfo, previous, next);
         pager.setWidthFull();
+        pager.addClassName("directory-pager");
         pager.expand(pageInfo);
         pager.setAlignItems(FlexComponent.Alignment.CENTER);
         return pager;
@@ -176,6 +185,7 @@ public class PortfoliosView extends VerticalLayout {
                 load();
                 return;
             }
+            grid.setEmptyStateText("Портфели не найдены. Измените фильтры или выполните обновление.");
             grid.setItems(result.content() == null ? List.of() : result.content());
             pageInfo.setText(result.totalElements() == 0
                     ? "Портфели не найдены"
@@ -184,6 +194,7 @@ public class PortfoliosView extends VerticalLayout {
             previous.setEnabled(pageIndex > 0);
             next.setEnabled(pageIndex < result.totalPages() - 1);
         } catch (RuntimeException exception) {
+            grid.setEmptyStateText("Не удалось загрузить портфели. Попробуйте обновить данные.");
             grid.setItems(List.of());
             pageInfo.setText("Не удалось загрузить портфели");
             previous.setEnabled(false);

@@ -15,6 +15,7 @@ public final class AnalyticsDashboard {
 
     public static Div section(String title, Component... content) {
         Div block = new Div();
+        block.addClassName("analytics-section");
         block.getStyle().set("box-sizing", "border-box").set("width", "100%")
                 .set("min-width", "0").set("padding", "var(--lumo-space-m, 1rem)")
                 .set("border", "1px solid var(--lumo-contrast-10pct, #e2e8f0)")
@@ -44,6 +45,7 @@ public final class AnalyticsDashboard {
                 .set("font-variant-numeric", "tabular-nums").set("overflow-wrap", "anywhere");
         if (color != null) number.getStyle().set("color", color);
         Div card = new Div(label, number, muted(hint));
+        card.addClassName("analytics-metric");
         card.getStyle().set("min-width", "0").set("display", "flex").set("flex-direction", "column")
                 .set("gap", "0.4rem").set("padding", "0.9rem")
                 .set("background", "var(--lumo-contrast-5pct, #f4f6f9)")

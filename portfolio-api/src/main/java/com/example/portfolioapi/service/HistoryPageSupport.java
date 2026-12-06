@@ -42,7 +42,7 @@ final class HistoryPageSupport {
             Sort.Direction defaultDirection
     ) {
         if (page < 0 || size < 1 || size > 100) {
-            throw badRequest("page должен быть >= 0, size — от 1 до 100");
+            throw badRequest("page должен быть >= 0, size – от 1 до 100");
         }
         if (requestedSort == null || requestedSort.isEmpty()) {
             return PageRequest.of(page, size,

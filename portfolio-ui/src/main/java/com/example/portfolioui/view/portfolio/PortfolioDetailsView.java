@@ -20,6 +20,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -75,6 +76,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         this.projects = projects;
         this.notifications = notifications;
 
+        addClassName("directory-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -105,12 +107,13 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         heading.setSpacing(false);
 
         create.addClickListener(e -> openProjectForm());
+        create.setIcon(VaadinIcon.PLUS.create());
         create.getElement().getThemeList().add("primary");
         Button analytics = new Button("Аналитика портфеля", event -> {
             if (portfolioId != null) getUI().ifPresent(ui ->
                     ui.navigate(PortfolioAnalyticsView.class, portfolioId));
         });
-        Button refresh = new Button("Обновить", event -> loadPortfolio());
+        Button refresh = new Button("Обновить", VaadinIcon.REFRESH.create(), event -> loadPortfolio());
         Button back = new Button("К портфелям", event ->
                 getUI().ifPresent(ui -> ui.navigate(PortfoliosView.class)));
         Button report = new Button("Отчёты портфеля", event -> {
@@ -123,6 +126,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
 
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();
+        header.addClassName("directory-header");
         header.expand(heading);
         header.setWrap(true);
         header.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -132,6 +136,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
     private HorizontalLayout buildFilters() {
         search.setWidth("245px");
         search.setMaxLength(100);
+        search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setPlaceholder("По названию");
         search.setClearButtonVisible(true);
         search.setValueChangeMode(ValueChangeMode.LAZY);
@@ -163,6 +168,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
 
         HorizontalLayout filters = new HorizontalLayout(search, managerFilter, statusFilter, sort, pageSize);
         filters.setWidthFull();
+        filters.addClassName("filter-panel");
         filters.setWrap(true);
         filters.setAlignItems(FlexComponent.Alignment.END);
         return filters;
@@ -170,6 +176,8 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
 
     private void configureGrid() {
         grid.setWidthFull();
+        grid.addClassName("directory-grid");
+        grid.setEmptyStateText("Проекты не найдены. Измените фильтры или выполните обновление.");
         grid.setMinHeight("350px");
         grid.addColumn(ProjectResponse::name).setHeader("Проект").setAutoWidth(true);
         grid.addColumn(ProjectResponse::managerName).setHeader("Руководитель").setAutoWidth(true);
@@ -186,6 +194,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         transfer.setEnabled(ProjectStatusLabels.canTransfer(item.status()));
         Button cancel = new Button("Отменить", event -> confirmCancellation(item));
         cancel.setEnabled(ProjectStatusLabels.canCancel(item.status()));
+        cancel.getElement().getThemeList().add("error");
         for (Button button : List.of(open, transfer, cancel)) {
             button.getElement().getThemeList().add("small");
             button.getElement().getThemeList().add("tertiary");
@@ -211,6 +220,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
         });
         HorizontalLayout pager = new HorizontalLayout(pageInfo, previous, next);
         pager.setWidthFull();
+        pager.addClassName("directory-pager");
         pager.expand(pageInfo);
         pager.setAlignItems(FlexComponent.Alignment.CENTER);
         return pager;
@@ -235,6 +245,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
             description.setText("Не удалось загрузить портфель или у вас нет доступа к нему.");
             managerInfo.setText("");
             create.setEnabled(false);
+            grid.setEmptyStateText("Не удалось загрузить портфель.");
             grid.setItems(List.of());
             pageInfo.setText("Нет данных");
             previous.setEnabled(false);
@@ -278,6 +289,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
                 loadProjects();
                 return;
             }
+            grid.setEmptyStateText("Проекты не найдены. Измените фильтры или выполните обновление.");
             grid.setItems(result.content() == null ? List.of() : result.content());
             pageInfo.setText(result.totalElements() == 0
                     ? "Проекты не найдены"
@@ -286,6 +298,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
             previous.setEnabled(pageIndex > 0);
             next.setEnabled(pageIndex < result.totalPages() - 1);
         } catch (RuntimeException exception) {
+            grid.setEmptyStateText("Не удалось загрузить проекты. Попробуйте обновить данные.");
             grid.setItems(List.of());
             pageInfo.setText("Не удалось загрузить проекты");
             previous.setEnabled(false);
@@ -374,7 +387,7 @@ public class PortfolioDetailsView extends VerticalLayout implements HasUrlParame
     }
 
     private static String formatDate(LocalDate date) {
-        return date == null ? "—" : DATE_FORMAT.format(date);
+        return date == null ? "–" : DATE_FORMAT.format(date);
     }
 
     private enum SortOption {

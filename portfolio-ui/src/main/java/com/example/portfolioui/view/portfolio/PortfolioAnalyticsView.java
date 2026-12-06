@@ -283,7 +283,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
                                         ? "var(--lumo-error-text-color)" : null),
                         AnalyticsDashboard.metric("С прогнозом", count(summary.projectsWithForecast()),
                                 "EVM без прогноза: " + count(summary.projectsWithEvmWithoutForecast()), null, null)),
-                AnalyticsDashboard.muted("Состав портфеля и статусы проектов — текущие; расчёты — на указанную дату.")));
+                AnalyticsDashboard.muted("Состав портфеля и статусы проектов – текущие; расчёты – на указанную дату.")));
 
         PortfolioEvmSummaryResponse value = summary.evm();
         if (value == null) {
@@ -354,10 +354,10 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
                 AnalyticsDashboard.section("Сравнение CPI и SPI",
                         AnalyticsDashboard.chart(AnalyticsChartSvg.compareIndices(indices), "Индексы CPI и SPI по проектам, норма 1", "640px"),
                         AnalyticsDashboard.muted("Первые " + indices.size() + " из " + rows.size()
-                                + " проектов текущей страницы в порядке таблицы. Полные названия и значения — в таблице.")));
+                                + " проектов текущей страницы в порядке таблицы. Полные названия и значения – в таблице.")));
     }
 
-    private static String count(Integer value) { return value == null ? "—" : value.toString(); }
+    private static String count(Integer value) { return value == null ? "–" : value.toString(); }
 
     private static Div moneyMetric(String title, BigDecimal value, String hint) {
         return AnalyticsDashboard.metric(title, value == null ? "Нет данных" : AnalyticsUiLabels.money(value),
@@ -378,7 +378,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
     }
 
     private static Span coloredValue(BigDecimal value, boolean index) {
-        Span text = new Span(value == null ? "—" : index ? AnalyticsUiLabels.ratio(value) : AnalyticsUiLabels.money(value));
+        Span text = new Span(value == null ? "–" : index ? AnalyticsUiLabels.ratio(value) : AnalyticsUiLabels.money(value));
         BigDecimal deviation = value == null ? null : index ? value.subtract(BigDecimal.ONE) : value;
         String color = AnalyticsDashboard.deviationColor(deviation);
         if (color != null) text.getStyle().set("color", color).set("font-weight", "600");
@@ -390,7 +390,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
         grid.addColumn(row -> row.project().managerName()).setHeader("Руководитель").setAutoWidth(true);
         grid.addComponentColumn(row -> ProjectStatusLabels.badge(row.project().status()))
                 .setHeader("Статус").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().bac()))
+        grid.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.money(row.evm().bac()))
                 .setHeader("BAC").setAutoWidth(true);
         grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().cv(), false))
                 .setHeader("CV").setAutoWidth(true);
@@ -400,7 +400,7 @@ public class PortfolioAnalyticsView extends VerticalLayout implements HasUrlPara
                 .setHeader("CPI").setAutoWidth(true);
         grid.addComponentColumn(row -> coloredValue(row.evm() == null ? null : row.evm().spi(), true))
                 .setHeader("SPI").setAutoWidth(true);
-        grid.addColumn(row -> row.forecast() == null ? "—" : AnalyticsUiLabels.money(row.forecast().eac()))
+        grid.addColumn(row -> row.forecast() == null ? "–" : AnalyticsUiLabels.money(row.forecast().eac()))
                 .setHeader("EAC").setAutoWidth(true);
         grid.addComponentColumn(row -> {
             String text = PortfolioAnalyticsUiLabels.projectAssessment(row);

@@ -169,7 +169,7 @@ public final class CalculationHistoryPanel extends VerticalLayout {
         forecastGrid.addColumn(row -> AnalyticsUiLabels.money(row.eac()))
                 .setHeader("EAC").setAutoWidth(true);
         forecastGrid.addColumn(row -> row.estimatedDuration() == null
-                ? "—" : row.estimatedDuration() + " дн.").setHeader("Прогноз срока").setAutoWidth(true);
+                ? "–" : row.estimatedDuration() + " дн.").setHeader("Прогноз срока").setAutoWidth(true);
         forecastGrid.addColumn(row -> AnalyticsUiLabels.date(row.estimatedEndDate()))
                 .setHeader("Прогноз даты").setAutoWidth(true);
         forecastGrid.addComponentColumn(row -> new Button("Просмотреть", event -> onSelectDate.accept(row.reportDate())))

@@ -54,12 +54,12 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private final boolean isProjectManager;
 
     private final ProjectWorkspaceHeader workspace = new ProjectWorkspaceHeader(ProjectWorkspaceHeader.Section.OVERVIEW);
-    private final Span managerInfo = new Span("—");
+    private final Span managerInfo = new Span("–");
     private final Paragraph projectDescription = new Paragraph();
-    private final Span projectDates = new Span("—");
+    private final Span projectDates = new Span("–");
     private final H3 planTitle = new H3("План проекта");
-    private final Span planInfo = new Span("—");
-    private final Span budgetInfo = new Span("—");
+    private final Span planInfo = new Span("–");
+    private final Span budgetInfo = new Span("–");
     private final HorizontalLayout planMetrics = new HorizontalLayout();
     private final Paragraph noPlan = new Paragraph();
     private final Button createPlan = new Button("Создать план");
@@ -226,7 +226,7 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         grid.setMinHeight("320px");
         grid.addColumn(TaskResponse::name).setHeader("Работа").setAutoWidth(true);
         grid.addColumn(task -> task.description() == null || task.description().isBlank()
-                ? "—" : task.description()).setHeader("Описание").setAutoWidth(true);
+                ? "–" : task.description()).setHeader("Описание").setAutoWidth(true);
         grid.addColumn(task -> date(task.plannedStartDate())).setHeader("Начало").setAutoWidth(true);
         grid.addColumn(task -> date(task.plannedEndDate())).setHeader("Завершение").setAutoWidth(true);
         grid.addColumn(task -> amount(task.plannedCost())).setHeader("Плановая стоимость").setAutoWidth(true);
@@ -281,8 +281,8 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         try {
             project = projects.get(projectId);
             workspace.showProject(project);
-            managerInfo.setText(project.managerName() == null ? "—" : project.managerName());
-            projectDates.setText(date(project.startDate()) + " — " + date(project.endDate()));
+            managerInfo.setText(project.managerName() == null ? "–" : project.managerName());
+            projectDates.setText(date(project.startDate()) + " – " + date(project.endDate()));
             boolean hasDescription = project.description() != null && !project.description().isBlank();
             projectDescription.setText(hasDescription ? project.description() : "");
             projectDescription.setVisible(hasDescription);
@@ -290,8 +290,8 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
         } catch (RuntimeException exception) {
             project = null;
             workspace.unavailable();
-            managerInfo.setText("—");
-            projectDates.setText("—");
+            managerInfo.setText("–");
+            projectDates.setText("–");
             projectDescription.setVisible(false);
             setUnavailable();
             notifications.error(exception);
@@ -301,7 +301,7 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     private void loadPlan() {
         try {
             plan = plans.get(project.id());
-            planInfo.setText(date(plan.plannedStartDate()) + " — " + date(plan.plannedEndDate()));
+            planInfo.setText(date(plan.plannedStartDate()) + " – " + date(plan.plannedEndDate()));
             budgetInfo.setText(amount(plan.budget()));
             noPlan.setText("");
             noPlan.setVisible(false);
@@ -418,11 +418,11 @@ public class ProjectDetailsView extends VerticalLayout implements HasUrlParamete
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "—" : DATE.format(value);
+        return value == null ? "–" : DATE.format(value);
     }
 
     private static String amount(BigDecimal value) {
-        return value == null ? "—" : value.toPlainString() + " ден. ед.";
+        return value == null ? "–" : value.toPlainString() + " ден. ед.";
     }
 
     enum TaskSort {

@@ -16,15 +16,15 @@ public final class AnalyticsUiLabels {
     private AnalyticsUiLabels() { }
 
     public static String date(LocalDate value) {
-        return value == null ? "—" : DATE.format(value);
+        return value == null ? "–" : DATE.format(value);
     }
 
     public static String money(BigDecimal value) {
-        return value == null ? "—" : value.toPlainString() + " ден. ед.";
+        return value == null ? "–" : value.toPlainString() + " ден. ед.";
     }
 
     public static String ratio(BigDecimal value) {
-        return value == null ? "— (нет данных)" : value.toPlainString();
+        return value == null ? "– (нет данных)" : value.toPlainString();
     }
 
     public static String cost(CostDeviationStatus value) {

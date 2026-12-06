@@ -14,6 +14,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -48,6 +49,7 @@ public class ProjectsView extends VerticalLayout {
     public ProjectsView(ProjectApiClient projects, UiNotifications notifications) {
         this.projects = projects;
         this.notifications = notifications;
+        addClassName("directory-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -56,7 +58,7 @@ public class ProjectsView extends VerticalLayout {
         title.getStyle().set("margin", "0");
         Paragraph description = new Paragraph("Проекты, доступные для работы и мониторинга.");
         description.getStyle().set("margin", "0");
-        Button refresh = new Button("Обновить", event -> load());
+        Button refresh = new Button("Обновить", VaadinIcon.REFRESH.create(), event -> load());
         HorizontalLayout actions = new HorizontalLayout(refresh);
         actions.setWrap(true);
         VerticalLayout heading = new VerticalLayout(title, description);
@@ -64,6 +66,7 @@ public class ProjectsView extends VerticalLayout {
         heading.setPadding(false);
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();
+        header.addClassName("directory-header");
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.expand(heading);
         header.setWrap(true);
@@ -76,6 +79,7 @@ public class ProjectsView extends VerticalLayout {
     }
 
     private HorizontalLayout buildFilters() {
+        search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setPlaceholder("По названию");
         search.setClearButtonVisible(true);
         search.setMaxLength(100);
@@ -99,6 +103,7 @@ public class ProjectsView extends VerticalLayout {
         size.addValueChangeListener(e -> resetAndLoad());
         HorizontalLayout filters = new HorizontalLayout(search, status, sort, size);
         filters.setWidthFull();
+        filters.addClassName("filter-panel");
         filters.setAlignItems(FlexComponent.Alignment.END);
         filters.setWrap(true);
         return filters;
@@ -106,6 +111,8 @@ public class ProjectsView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setWidthFull();
+        grid.addClassName("directory-grid");
+        grid.setEmptyStateText("Проекты не найдены. Измените фильтры или выполните обновление.");
         grid.setMinHeight("350px");
         grid.addColumn(ProjectResponse::name).setHeader("Проект").setAutoWidth(true);
         grid.addColumn(ProjectResponse::portfolioName).setHeader("Портфель").setAutoWidth(true);
@@ -136,6 +143,7 @@ public class ProjectsView extends VerticalLayout {
         });
         HorizontalLayout pager = new HorizontalLayout(pageInfo, previous, next);
         pager.setWidthFull();
+        pager.addClassName("directory-pager");
         pager.expand(pageInfo);
         pager.setAlignItems(FlexComponent.Alignment.CENTER);
         return pager;
@@ -158,6 +166,7 @@ public class ProjectsView extends VerticalLayout {
                 load();
                 return;
             }
+            grid.setEmptyStateText("Проекты не найдены. Измените фильтры или выполните обновление.");
             grid.setItems(result.content() == null ? List.of() : result.content());
             pageInfo.setText(result.totalElements() == 0
                     ? "Проекты не найдены"
@@ -166,6 +175,7 @@ public class ProjectsView extends VerticalLayout {
             previous.setEnabled(pageIndex > 0);
             next.setEnabled(pageIndex < result.totalPages() - 1);
         } catch (RuntimeException exception) {
+            grid.setEmptyStateText("Не удалось загрузить проекты. Попробуйте обновить данные.");
             grid.setItems(List.of());
             pageInfo.setText("Не удалось загрузить проекты");
             previous.setEnabled(false);
@@ -175,7 +185,7 @@ public class ProjectsView extends VerticalLayout {
     }
 
     private static String date(LocalDate date) {
-        return date == null ? "—" : DATE.format(date);
+        return date == null ? "–" : DATE.format(date);
     }
 
     enum SortOption {

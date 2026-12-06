@@ -62,7 +62,7 @@ public class PdfReportGenerator {
                 summary(canvas, snapshot.summary());
                 for (ProjectAnalyticsResponse project : snapshot.projects()) {
                     canvas.line("Проект: " + project.project().name() + " (ID " + project.project().id()
-                            + ") — " + project.project().status(), true, 9);
+                            + ") – " + project.project().status(), true, 9);
                     if (project.evm() == null) canvas.line("Расчёт EVM отсутствует на эту дату.", false, 8);
                     else {
                         evm(canvas, project.evm());
@@ -91,7 +91,7 @@ public class PdfReportGenerator {
         c.line("AC: " + val(v.ac()) + " | CV: " + val(v.cv()) + " | SV: " + val(v.sv()), false, 8);
         c.line("CPI: " + val(v.cpi()) + " | SPI: " + val(v.spi()), false, 8);
         if (!v.warnings().isEmpty()) c.paragraph("Предупреждения EVM: " + v.warnings().stream()
-                .map(w -> w.code() + " — " + w.message()).toList(), 8);
+                .map(w -> w.code() + " – " + w.message()).toList(), 8);
     }
 
     private void forecast(Canvas c, ForecastResponse f) throws IOException {
@@ -104,7 +104,7 @@ public class PdfReportGenerator {
         c.line("Плановое завершение: " + val(f.plannedEndDate())
                 + " | Прогнозное завершение: " + val(f.estimatedEndDate()), false, 8);
         if (!f.warnings().isEmpty()) c.paragraph("Предупреждения прогноза: " + f.warnings().stream()
-                .map(w -> w.code() + " — " + w.message()).toList(), 8);
+                .map(w -> w.code() + " – " + w.message()).toList(), 8);
     }
 
     private void summary(Canvas c, PortfolioAnalyticsSummaryResponse s) throws IOException {
@@ -120,7 +120,7 @@ public class PdfReportGenerator {
     }
 
     private String criteria(ReportCriteriaResponse c) {
-        return c.reportDate() != null ? c.reportDate().toString() : c.fromDate() + " — " + c.toDate();
+        return c.reportDate() != null ? c.reportDate().toString() : c.fromDate() + " – " + c.toDate();
     }
 
     private String val(Object value) {

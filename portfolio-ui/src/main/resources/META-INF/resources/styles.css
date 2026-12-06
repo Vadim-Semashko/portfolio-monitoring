@@ -1,0 +1,88 @@
+html {
+    color-scheme: light;
+    --lumo-base-color: #fff;
+    --lumo-primary-color: #2459c4;
+    --lumo-primary-text-color: #234fa9;
+    --lumo-primary-color-10pct: #eaf0ff;
+    --lumo-primary-color-50pct: rgba(36, 89, 196, .5);
+    --lumo-header-text-color: #17233b;
+    --lumo-body-text-color: #26354c;
+    --lumo-secondary-text-color: #5a6a80;
+    --lumo-success-text-color: #16734b;
+    --lumo-error-text-color: #b42336;
+    --lumo-border-radius-m: 8px;
+    --lumo-border-radius-l: 12px;
+    --lumo-contrast-5pct: #f3f6fb;
+    --lumo-contrast-10pct: #dfe6ef;
+    --app-canvas: #f4f6fa;
+    --app-border: #dfe6ef;
+    --app-shadow: 0 3px 12px rgba(28, 45, 78, .05);
+}
+body { margin: 0; background: var(--app-canvas); }
+.app-shell { --vaadin-app-layout-drawer-width: 17rem; background: var(--app-canvas); }
+.app-shell::part(navbar) { background: white; border-bottom: 1px solid var(--app-border); }
+.app-shell::part(drawer) { background: white; border-inline-end: 1px solid var(--app-border); }
+.sidebar-content { box-sizing: border-box; min-height: 0; }
+.sidebar-brand { gap: .65rem; }
+.brand-mark, .login-brand-mark {
+    display: grid; place-items: center; flex: none; width: 42px; height: 42px;
+    background: #eaf0ff; border-radius: 12px; color: #2459c4;
+}
+.sidebar-nav { padding-block: .5rem; }
+.sidebar-nav vaadin-side-nav-item { margin-block: 3px; }
+.sidebar-account { padding-inline: .4rem; gap: .6rem; }
+.account-icon { width: 32px; height: 32px; box-sizing: border-box; padding: 7px; flex: none; background: #edf1f7; border-radius: 50%; color: #526580; }
+.home-view .welcome-panel { background: linear-gradient(115deg, #eaf0ff, #f4f7fd) !important; border: 1px solid #dce6fa; }
+.quick-link-card, .analytics-section, .workspace-header { box-shadow: var(--app-shadow); }
+.quick-link-card { transition: border-color .15s ease; }
+.quick-link-card:hover { border-color: #92abd9 !important; }
+.workspace-header { background: white; padding: 1rem !important; box-sizing: border-box; border: 1px solid var(--app-border); border-radius: 12px; }
+.analytics-metric { border: 1px solid var(--app-border); }
+.directory-view { box-sizing: border-box; min-width: 0; }
+.directory-header p { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); }
+.filter-panel { background: white; border: 1px solid var(--app-border); border-radius: 12px; padding: .75rem 1rem; box-sizing: border-box; }
+.filter-panel > * { max-width: 100%; }
+.directory-pager { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); }
+.app-shell vaadin-grid { background: white; border: 1px solid var(--app-border); border-radius: 10px; }
+.app-shell vaadin-grid::part(header-cell) { background: #edf2f8; color: #33445e; font-weight: 600; }
+.app-shell vaadin-grid::part(body-cell) { font-variant-numeric: tabular-nums; }
+.app-shell vaadin-grid::part(empty-state) { color: var(--lumo-secondary-text-color); padding: 1.5rem; }
+.app-shell vaadin-grid vaadin-button { white-space: nowrap; }
+vaadin-dialog-overlay::part(overlay), vaadin-confirm-dialog-overlay::part(overlay) { border-radius: 14px; }
+vaadin-dialog-overlay::part(header) { border-bottom: 1px solid var(--app-border); }
+vaadin-dialog-overlay::part(footer) { border-top: 1px solid var(--app-border); }
+vaadin-button[theme~="primary"] { font-weight: 600; }
+[theme~="badge"] { white-space: nowrap; }
+
+.login-view {
+    min-height: 100vh; min-height: 100dvh; box-sizing: border-box;
+    background: #f2f5fa; padding: clamp(1rem, 4vw, 3rem) !important;
+}
+.login-content {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    width: min(100%, 920px); background: white; border: 1px solid var(--app-border);
+    border-radius: 20px; overflow: hidden; box-shadow: 0 18px 65px rgba(25, 48, 83, .12);
+}
+.login-introduction {
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    gap: 1.1rem; padding: clamp(1.5rem, 5vw, 3rem);
+    background: linear-gradient(140deg, #172c50, #254778); color: #e5edfc;
+}
+.login-brand-mark { width: 50px; height: 50px; background: #fff; }
+.login-eyebrow { font-size: .72rem; letter-spacing: .1em; font-weight: 600; color: #b9d2ff; }
+.login-introduction h1 { margin: 0; color: #fff; font-size: clamp(1.7rem, 3vw, 2.25rem); line-height: 1.15; }
+.login-introduction p { margin: 0; color: #d8e5f8; line-height: 1.6; }
+.login-features { display: flex; flex-direction: column; gap: .8rem; padding-top: 1rem; }
+.login-feature { display: flex; align-items: center; gap: .65rem; font-size: .9rem; }
+.login-feature vaadin-icon { flex: none; color: #a9c7ff; }
+.login-form-panel { display: flex; align-items: center; justify-content: center; min-width: 0; padding: clamp(.75rem, 3vw, 2rem); }
+.login-native-form { width: 100%; max-width: 360px; }
+.login-native-form::part(form) { width: 100%; box-sizing: border-box; }
+@media (max-width: 720px) {
+    .login-content { grid-template-columns: minmax(0, 1fr); }
+    .login-introduction { gap: .75rem; padding: 1.5rem; }
+    .login-features { display: none; }
+    .login-form-panel { padding: .75rem; }
+    .directory-pager { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .quick-link-card { transition: none; } }

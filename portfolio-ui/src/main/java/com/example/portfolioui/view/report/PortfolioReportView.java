@@ -152,35 +152,35 @@ public class PortfolioReportView extends VerticalLayout implements HasUrlParamet
         snapshots.addColumn(row -> count(row.summary() == null ? null : row.summary().problematicProjects()))
                 .setHeader("Проблемных").setAutoWidth(true);
         snapshots.addColumn(row -> row.summary() == null || row.summary().evm() == null
-                        ? "—" : AnalyticsUiLabels.money(row.summary().evm().ev()))
+                        ? "–" : AnalyticsUiLabels.money(row.summary().evm().ev()))
                 .setHeader("EV").setAutoWidth(true);
         snapshots.addColumn(row -> row.summary() == null || row.summary().evm() == null
-                        ? "—" : AnalyticsUiLabels.ratio(row.summary().evm().cpi()))
+                        ? "–" : AnalyticsUiLabels.ratio(row.summary().evm().cpi()))
                 .setHeader("CPI").setAutoWidth(true);
         snapshots.addColumn(row -> row.summary() == null || row.summary().evm() == null
-                        ? "—" : AnalyticsUiLabels.ratio(row.summary().evm().spi()))
+                        ? "–" : AnalyticsUiLabels.ratio(row.summary().evm().spi()))
                 .setHeader("SPI").setAutoWidth(true);
         snapshots.addItemClickListener(event -> showSnapshot(event.getItem()));
     }
 
     private void configureProjects() {
-        projects.addColumn(row -> row.project() == null ? "—" : row.project().name())
+        projects.addColumn(row -> row.project() == null ? "–" : row.project().name())
                 .setHeader("Проект").setAutoWidth(true);
-        projects.addColumn(row -> row.project() == null ? "—" : row.project().managerName())
+        projects.addColumn(row -> row.project() == null ? "–" : row.project().managerName())
                 .setHeader("Руководитель").setAutoWidth(true);
-        projects.addColumn(row -> row.project() == null ? "—" : ProjectStatusLabels.label(row.project().status()))
+        projects.addColumn(row -> row.project() == null ? "–" : ProjectStatusLabels.label(row.project().status()))
                 .setHeader("Статус").setAutoWidth(true);
         projects.addColumn(row -> row.evm() == null ? "Нет EVM" : AnalyticsUiLabels.money(row.evm().ev()))
                 .setHeader("EV").setAutoWidth(true);
-        projects.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().cv()))
+        projects.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.money(row.evm().cv()))
                 .setHeader("CV").setAutoWidth(true);
-        projects.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.money(row.evm().sv()))
+        projects.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.money(row.evm().sv()))
                 .setHeader("SV").setAutoWidth(true);
-        projects.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().cpi()))
+        projects.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.ratio(row.evm().cpi()))
                 .setHeader("CPI").setAutoWidth(true);
-        projects.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().spi()))
+        projects.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.ratio(row.evm().spi()))
                 .setHeader("SPI").setAutoWidth(true);
-        projects.addColumn(row -> row.forecast() == null ? "—" : AnalyticsUiLabels.money(row.forecast().eac()))
+        projects.addColumn(row -> row.forecast() == null ? "–" : AnalyticsUiLabels.money(row.forecast().eac()))
                 .setHeader("EAC").setAutoWidth(true);
         projects.addComponentColumn(row -> {
             Button open = new Button("Аналитика проекта", event -> {
@@ -237,17 +237,17 @@ public class PortfolioReportView extends VerticalLayout implements HasUrlParamet
             if (evm == null) {
                 summary.add(new Paragraph("Сохранённых расчётов EVM нет."));
             } else {
-                summary.add(new Paragraph("BAC — " + AnalyticsUiLabels.money(evm.bac())
-                        + "; PV — " + AnalyticsUiLabels.money(evm.pv())
-                        + "; EV — " + AnalyticsUiLabels.money(evm.ev())
-                        + "; AC — " + AnalyticsUiLabels.money(evm.ac())));
-                summary.add(new Paragraph("CV — " + AnalyticsUiLabels.money(evm.cv())
-                        + "; SV — " + AnalyticsUiLabels.money(evm.sv())
-                        + "; CPI — " + AnalyticsUiLabels.ratio(evm.cpi())
-                        + "; SPI — " + AnalyticsUiLabels.ratio(evm.spi())));
+                summary.add(new Paragraph("BAC – " + AnalyticsUiLabels.money(evm.bac())
+                        + "; PV – " + AnalyticsUiLabels.money(evm.pv())
+                        + "; EV – " + AnalyticsUiLabels.money(evm.ev())
+                        + "; AC – " + AnalyticsUiLabels.money(evm.ac())));
+                summary.add(new Paragraph("CV – " + AnalyticsUiLabels.money(evm.cv())
+                        + "; SV – " + AnalyticsUiLabels.money(evm.sv())
+                        + "; CPI – " + AnalyticsUiLabels.ratio(evm.cpi())
+                        + "; SPI – " + AnalyticsUiLabels.ratio(evm.spi())));
             }
             PortfolioForecastSummaryResponse forecast = value.forecast();
-            summary.add(new Paragraph("Сумма доступных прогнозов EAC — "
+            summary.add(new Paragraph("Сумма доступных прогнозов EAC – "
                     + AnalyticsUiLabels.money(forecast == null ? null : forecast.eacTotal()) + "."));
         }
         projects.setItems(row.projects() == null ? List.of() : row.projects());
@@ -276,6 +276,6 @@ public class PortfolioReportView extends VerticalLayout implements HasUrlParamet
     }
 
     private static String count(Integer value) {
-        return value == null ? "—" : value.toString();
+        return value == null ? "–" : value.toString();
     }
 }

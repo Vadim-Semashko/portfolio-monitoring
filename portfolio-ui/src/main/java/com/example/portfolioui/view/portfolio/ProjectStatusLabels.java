@@ -9,7 +9,7 @@ public final class ProjectStatusLabels {
 
     public static String label(ProjectStatus status) {
         if (status == null) {
-            return "—";
+            return "–";
         }
         return switch (status) {
             case PLANNED -> "Запланирован";

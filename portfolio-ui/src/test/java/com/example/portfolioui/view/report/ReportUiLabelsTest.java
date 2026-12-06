@@ -17,7 +17,7 @@ class ReportUiLabelsTest {
     void singleDateAndPeriodDescribeSameSelectionSentToApi() {
         assertEquals("На дату 02.12.2026",
                 ReportUiLabels.selection(ReportSelection.on(LocalDate.of(2026, 12, 2))));
-        assertEquals("За период 01.11.2026 — 02.12.2026",
+        assertEquals("За период 01.11.2026 – 02.12.2026",
                 ReportUiLabels.selection(ReportSelection.between(
                         LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 2))));
     }

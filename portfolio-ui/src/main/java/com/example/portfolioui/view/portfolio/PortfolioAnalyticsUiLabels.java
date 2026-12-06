@@ -34,6 +34,6 @@ public final class PortfolioAnalyticsUiLabels {
     }
 
     private static String count(Integer value) {
-        return value == null ? "—" : value.toString();
+        return value == null ? "–" : value.toString();
     }
 }

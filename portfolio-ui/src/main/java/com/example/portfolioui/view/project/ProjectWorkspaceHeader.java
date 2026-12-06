@@ -28,6 +28,7 @@ public final class ProjectWorkspaceHeader extends VerticalLayout {
 
     public ProjectWorkspaceHeader(Section section) {
         this.section = section;
+        addClassName("workspace-header");
         setWidthFull();
         setPadding(false);
         setSpacing(true);

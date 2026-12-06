@@ -78,9 +78,9 @@ public final class AnalyticsChartSvg {
         series(svg, points, Point::pv, PLAN, min, max, span);
         series(svg, points, Point::ev, EARNED, min, max, span);
         series(svg, points, Point::ac, ACTUAL, min, max, span);
-        legend(svg, 112, "PV — план", PLAN);
-        legend(svg, 325, "EV — освоено", EARNED);
-        legend(svg, 548, "AC — затраты", ACTUAL);
+        legend(svg, 112, "PV – план", PLAN);
+        legend(svg, 325, "EV – освоено", EARNED);
+        legend(svg, 548, "AC – затраты", ACTUAL);
         return svg.append("</svg>").toString();
     }
 
@@ -102,7 +102,7 @@ public final class AnalyticsChartSvg {
         for (int i = 0; i < rows.size(); i++) {
             IndexRow row = rows.get(i);
             int y = 39 + i * 58;
-            String label = row.label() == null ? "—" : row.label();
+            String label = row.label() == null ? "–" : row.label();
             int length = label.codePointCount(0, label.length());
             if (length > 25) label = label.substring(0, label.offsetByCodePoints(0, 24)) + "…";
             text(svg, 12, y + 25, label, "start", 12);
@@ -113,9 +113,9 @@ public final class AnalyticsChartSvg {
                 .append("\" y1=\"26\" y2=\"").append(height - 34)
                 .append("\" stroke=\"#475569\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/>");
         line(svg, 230, height - 15, 250, height - 15, PLAN, 4);
-        text(svg, 258, height - 11, "CPI — затраты", "start", 12);
+        text(svg, 258, height - 11, "CPI – затраты", "start", 12);
         line(svg, 440, height - 15, 460, height - 15, EARNED, 4);
-        text(svg, 468, height - 11, "SPI — сроки", "start", 12);
+        text(svg, 468, height - 11, "SPI – сроки", "start", 12);
         return svg.append("</svg>").toString();
     }
 

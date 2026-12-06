@@ -9,7 +9,7 @@ public final class UserLabels {
 
     public static String role(UserRole role) {
         if (role == null) {
-            return "—";
+            return "–";
         }
         return switch (role) {
             case ADMIN -> "Администратор";
@@ -20,7 +20,7 @@ public final class UserLabels {
 
     public static String status(Boolean active) {
         if (active == null) {
-            return "—";
+            return "–";
         }
         return active ? "Активен" : "Заблокирован";
     }

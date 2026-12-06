@@ -252,7 +252,7 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
                         indexColor(value.spi())));
         Div metrics = AnalyticsDashboard.section("Показатели освоенного объёма (EVM)",
                 indicators, deviations, AnalyticsDashboard.muted("Плановые сроки сохранённого расчёта: "
-                        + AnalyticsUiLabels.date(value.plannedStartDate()) + " — "
+                        + AnalyticsUiLabels.date(value.plannedStartDate()) + " – "
                         + AnalyticsUiLabels.date(value.plannedEndDate())));
         if (assessment != null && Boolean.TRUE.equals(assessment.problematic())) {
             Span attention = new Span("Требует внимания: выявлены неблагоприятные показатели исполнения.");
@@ -369,6 +369,6 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
     }
 
     private static String days(Integer value) {
-        return value == null ? "—" : value + " дн.";
+        return value == null ? "–" : value + " дн.";
     }
 }

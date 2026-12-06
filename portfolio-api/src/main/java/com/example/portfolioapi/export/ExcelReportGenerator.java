@@ -191,13 +191,13 @@ public class ExcelReportGenerator {
 
     private String warnings(EarnedValueResponse e, ForecastResponse f) {
         List<String> v = new ArrayList<>();
-        if (e != null) e.warnings().forEach(x -> v.add(x.code() + " — " + x.message()));
-        if (f != null) f.warnings().forEach(x -> v.add(x.code() + " — " + x.message()));
+        if (e != null) e.warnings().forEach(x -> v.add(x.code() + " – " + x.message()));
+        if (f != null) f.warnings().forEach(x -> v.add(x.code() + " – " + x.message()));
         return String.join("; ", v);
     }
 
     private String criteria(ReportCriteriaResponse c) {
-        return c.reportDate() != null ? c.reportDate().toString() : c.fromDate() + " — " + c.toDate();
+        return c.reportDate() != null ? c.reportDate().toString() : c.fromDate() + " – " + c.toDate();
     }
 
     private void auto(Sheet s, int n) {

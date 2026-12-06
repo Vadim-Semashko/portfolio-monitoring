@@ -1,5 +1,6 @@
 package com.example.portfolioui.view.admin;
 
+import com.example.portfolioui.view.MainLayout;
 import com.example.portfolioui.client.UserApiClient;
 import com.example.portfolioui.client.query.PageQuery;
 import com.example.portfolioui.dto.common.PageResponse;
@@ -7,7 +8,6 @@ import com.example.portfolioui.dto.user.UserResponse;
 import com.example.portfolioui.dto.user.UserRole;
 import com.example.portfolioui.security.ApiUserPrincipal;
 import com.example.portfolioui.ui.UiNotifications;
-import com.example.portfolioui.view.MainLayout;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -16,6 +16,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -61,6 +62,7 @@ public class AdminUsersView extends VerticalLayout {
         this.currentUsername = authenticationContext.getAuthenticatedUser(ApiUserPrincipal.class)
                 .orElseThrow().username();
 
+        addClassName("directory-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -84,8 +86,9 @@ public class AdminUsersView extends VerticalLayout {
         heading.setSpacing(false);
 
         Button create = new Button("Новый пользователь", event -> openCreateDialog());
+        create.setIcon(VaadinIcon.PLUS.create());
         create.getElement().getThemeList().add("primary");
-        Button refresh = new Button("Обновить", event -> load());
+        Button refresh = new Button("Обновить", VaadinIcon.REFRESH.create(), event -> load());
 
         HorizontalLayout actions = new HorizontalLayout(create, refresh);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -93,6 +96,7 @@ public class AdminUsersView extends VerticalLayout {
 
         HorizontalLayout header = new HorizontalLayout(heading, actions);
         header.setWidthFull();
+        header.addClassName("directory-header");
         header.expand(heading);
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setWrap(true);
@@ -100,6 +104,7 @@ public class AdminUsersView extends VerticalLayout {
     }
 
     private HorizontalLayout buildFilters() {
+        search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setPlaceholder("Логин, ФИО или почта");
         search.setClearButtonVisible(true);
         search.setMaxLength(100);
@@ -134,6 +139,7 @@ public class AdminUsersView extends VerticalLayout {
 
         HorizontalLayout filters = new HorizontalLayout(search, roleFilter, activeFilter, sort, pageSize);
         filters.setWidthFull();
+        filters.addClassName("filter-panel");
         filters.setAlignItems(FlexComponent.Alignment.END);
         filters.setWrap(true);
         return filters;
@@ -141,6 +147,8 @@ public class AdminUsersView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setWidthFull();
+        grid.addClassName("directory-grid");
+        grid.setEmptyStateText("Пользователи не найдены. Измените фильтры или выполните обновление.");
         grid.setMinHeight("340px");
         grid.addColumn(UserResponse::username).setHeader("Логин").setAutoWidth(true);
         grid.addColumn(UserResponse::fullName).setHeader("ФИО").setAutoWidth(true);
@@ -160,6 +168,7 @@ public class AdminUsersView extends VerticalLayout {
         Button changeRole = new Button("Роль", event -> openRoleDialog(user));
         Button toggle = new Button(Boolean.TRUE.equals(user.active()) ? "Блокировать" : "Активировать",
                 event -> confirmStatusChange(user));
+        if (Boolean.TRUE.equals(user.active())) toggle.getElement().getThemeList().add("error");
         for (Button button : List.of(edit, changeRole, toggle)) {
             button.getElement().getThemeList().add("small");
             button.getElement().getThemeList().add("tertiary");
@@ -187,6 +196,7 @@ public class AdminUsersView extends VerticalLayout {
         HorizontalLayout pager = new HorizontalLayout(pageInfo, previous, next);
         pager.setAlignItems(FlexComponent.Alignment.CENTER);
         pager.setWidthFull();
+        pager.addClassName("directory-pager");
         pager.expand(pageInfo);
         return pager;
     }
@@ -215,6 +225,7 @@ public class AdminUsersView extends VerticalLayout {
                 load();
                 return;
             }
+            grid.setEmptyStateText("Пользователи не найдены. Измените фильтры или выполните обновление.");
             grid.setItems(result.content() == null ? List.of() : result.content());
             pageInfo.setText(result.totalElements() == 0
                     ? "Пользователи не найдены"
@@ -223,6 +234,7 @@ public class AdminUsersView extends VerticalLayout {
             previous.setEnabled(pageIndex > 0);
             next.setEnabled(result.totalPages() > 0 && pageIndex < result.totalPages() - 1);
         } catch (RuntimeException exception) {
+            grid.setEmptyStateText("Не удалось загрузить пользователей. Попробуйте обновить данные.");
             grid.setItems(List.of());
             pageInfo.setText("Не удалось загрузить пользователей");
             previous.setEnabled(false);
@@ -253,7 +265,7 @@ public class AdminUsersView extends VerticalLayout {
 
         Paragraph hint = new Paragraph(
                 "Нельзя менять роль назначенного руководителя проекта или портфеля, "
-                + "а также последнего активного администратора."
+                        + "а также последнего активного администратора."
         );
         dialog.add(selectedRole, hint);
 

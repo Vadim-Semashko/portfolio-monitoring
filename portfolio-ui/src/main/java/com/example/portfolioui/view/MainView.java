@@ -24,6 +24,7 @@ import jakarta.annotation.security.PermitAll;
 public class MainView extends VerticalLayout {
     public MainView(AuthenticationContext authenticationContext) {
         ApiUserPrincipal user = authenticationContext.getAuthenticatedUser(ApiUserPrincipal.class).orElseThrow();
+        addClassName("home-view");
         setWidthFull();
         setPadding(true);
         setSpacing(true);
@@ -38,6 +39,7 @@ public class MainView extends VerticalLayout {
         intro.getStyle().set("margin", "0").set("color", "var(--lumo-secondary-text-color, #64748b)");
         VerticalLayout welcome = new VerticalLayout(eyebrow, title, intro);
         welcome.setWidthFull();
+        welcome.addClassName("welcome-panel");
         welcome.getStyle().set("padding", "1.5rem").set("box-sizing", "border-box")
                 .set("border-radius", "12px").set("background", "var(--lumo-primary-color-10pct, #eff6ff)");
         add(welcome);
@@ -74,6 +76,7 @@ public class MainView extends VerticalLayout {
         open.getElement().getThemeList().add("primary");
         VerticalLayout card = new VerticalLayout(icon, heading, summary, open);
         card.setWidthFull();
+        card.addClassName("quick-link-card");
         card.expand(summary);
         card.getStyle().set("border", "1px solid var(--lumo-contrast-10pct, #e2e8f0)")
                 .set("border-radius", "12px").set("padding", "1.25rem")

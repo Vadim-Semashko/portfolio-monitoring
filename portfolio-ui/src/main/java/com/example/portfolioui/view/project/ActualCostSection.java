@@ -110,7 +110,7 @@ public final class ActualCostSection extends VerticalLayout {
         grid.addColumn(row -> DATE.format(row.costDate())).setHeader("Дата").setAutoWidth(true);
         grid.addColumn(row -> amount(row.amount())).setHeader("Сумма").setAutoWidth(true);
         grid.addColumn(row -> row.description() == null || row.description().isBlank()
-                ? "—" : row.description()).setHeader("Описание").setAutoWidth(true);
+                ? "–" : row.description()).setHeader("Описание").setAutoWidth(true);
         if (canEdit) {
             grid.addComponentColumn(row -> {
                 Button edit = new Button("Изменить", event -> openForm(row));
@@ -187,7 +187,7 @@ public final class ActualCostSection extends VerticalLayout {
     }
 
     private static String amount(BigDecimal value) {
-        return value == null ? "—" : value.toPlainString() + " ден. ед.";
+        return value == null ? "–" : value.toPlainString() + " ден. ед.";
     }
 
     enum SortOption {

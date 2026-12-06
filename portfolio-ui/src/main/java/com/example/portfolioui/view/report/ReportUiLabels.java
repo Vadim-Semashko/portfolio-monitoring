@@ -18,11 +18,11 @@ public final class ReportUiLabels {
             return "На дату " + AnalyticsUiLabels.date(value.reportDate());
         }
         return "За период " + AnalyticsUiLabels.date(value.fromDate())
-                + " — " + AnalyticsUiLabels.date(value.toDate());
+                + " – " + AnalyticsUiLabels.date(value.toDate());
     }
 
     public static String generatedAt(OffsetDateTime value) {
-        return value == null ? "—" : GENERATED.format(value);
+        return value == null ? "–" : GENERATED.format(value);
     }
 
     public static String warning(ReportWarningResponse warning) {

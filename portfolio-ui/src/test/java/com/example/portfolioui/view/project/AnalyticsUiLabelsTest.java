@@ -17,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AnalyticsUiLabelsTest {
     @Test
     void missingMetricsAreShownAsUnavailableNotZero() {
-        assertEquals("—", AnalyticsUiLabels.money(null));
-        assertEquals("— (нет данных)", AnalyticsUiLabels.ratio(null));
+        assertEquals("–", AnalyticsUiLabels.money(null));
+        assertEquals("– (нет данных)", AnalyticsUiLabels.ratio(null));
         assertEquals("0.00 ден. ед.", AnalyticsUiLabels.money(new BigDecimal("0.00")));
     }
 

@@ -28,6 +28,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
     public MainLayout(AuthenticationContext authenticationContext) {
         ApiUserPrincipal user = authenticationContext.getAuthenticatedUser(ApiUserPrincipal.class).orElseThrow();
         setPrimarySection(Section.DRAWER);
+        addClassName("app-shell");
 
         DrawerToggle toggle = new DrawerToggle();
         toggle.getElement().setAttribute("aria-label", "Открыть или закрыть меню");
@@ -35,7 +36,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         addToNavbar(toggle, pageTitle);
 
         var logo = VaadinIcon.CHART_LINE.create();
-        logo.setSize("28px");
+        logo.setSize("24px");
         logo.getStyle().set("color", "var(--lumo-primary-text-color, #2563eb)");
         Span name = new Span("Мониторинг проектов");
         name.getStyle().set("font-weight", "700").set("font-size", "1rem");
@@ -44,13 +45,17 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         VerticalLayout brandText = new VerticalLayout(name, caption);
         brandText.setPadding(false);
         brandText.setSpacing(false);
-        HorizontalLayout brand = new HorizontalLayout(logo, brandText);
+        Div brandMark = new Div(logo);
+        brandMark.addClassName("brand-mark");
+        HorizontalLayout brand = new HorizontalLayout(brandMark, brandText);
+        brand.addClassName("sidebar-brand");
         brand.setWidthFull();
         brand.setAlignItems(FlexComponent.Alignment.CENTER);
         brand.getStyle().set("padding", "1.1rem 0.65rem").set("box-sizing", "border-box");
 
         SideNav nav = new SideNav("Рабочее пространство");
         nav.setWidthFull();
+        nav.addClassName("sidebar-nav");
         nav.addItem(new SideNavItem("Обзор", MainView.class, VaadinIcon.HOME.create()));
         if (hasRole(user, "ADMIN")) {
             SideNavItem users = new SideNavItem("Пользователи", AdminUsersView.class, VaadinIcon.USERS.create());
@@ -76,13 +81,23 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         Button logout = new Button("Выйти", VaadinIcon.SIGN_OUT.create(), event -> authenticationContext.logout());
         logout.getElement().getThemeList().add("tertiary");
         logout.setWidthFull();
-        VerticalLayout account = new VerticalLayout(username, role, logout);
+        var accountIcon = VaadinIcon.USER.create();
+        accountIcon.addClassName("account-icon");
+        VerticalLayout identity = new VerticalLayout(username, role);
+        identity.setPadding(false);
+        identity.setSpacing(false);
+        HorizontalLayout profile = new HorizontalLayout(accountIcon, identity);
+        profile.setAlignItems(FlexComponent.Alignment.CENTER);
+        profile.setWidthFull();
+        VerticalLayout account = new VerticalLayout(profile, logout);
+        account.addClassName("sidebar-account");
         account.setWidthFull();
         account.setSpacing(false);
         account.getStyle().set("border-top", "1px solid var(--lumo-contrast-10pct, #e2e8f0)");
         Div spacer = new Div();
         VerticalLayout drawer = new VerticalLayout(brand, nav, spacer, account);
         drawer.setSizeFull();
+        drawer.addClassName("sidebar-content");
         drawer.setPadding(true);
         drawer.setSpacing(false);
         drawer.expand(spacer);

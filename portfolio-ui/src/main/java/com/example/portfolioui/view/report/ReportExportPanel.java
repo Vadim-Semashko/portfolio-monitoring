@@ -62,13 +62,12 @@ public class ReportExportPanel extends VerticalLayout {
             if (result == null || result.content() == null || result.content().length == 0) {
                 throw new IllegalStateException("API вернул пустой файл отчёта.");
             }
-            // The file is captured during the authenticated UI button request, not during a download request.
             byte[] bytes = Arrays.copyOf(result.content(), result.content().length);
             String filename = safeFilename(result.filename(), format);
             String mime = result.mediaType().toString();
             Anchor link = new Anchor(DownloadHandler.fromInputStream(event ->
                     new DownloadResponse(new ByteArrayInputStream(bytes), filename, mime, bytes.length),
-                    filename), "Скачать " + format.name() + " — " + filename);
+                    filename), "Скачать " + format.name() + " – " + filename);
             link.getElement().setAttribute("download", filename);
             links.put(format, link);
             readyLinks.removeAll();

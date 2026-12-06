@@ -107,19 +107,19 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
         grid.addColumn(row -> amount(row, "ac")).setHeader("AC").setAutoWidth(true);
         grid.addColumn(row -> amount(row, "cv")).setHeader("CV").setAutoWidth(true);
         grid.addColumn(row -> amount(row, "sv")).setHeader("SV").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().cpi()))
+        grid.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.ratio(row.evm().cpi()))
                 .setHeader("CPI").setAutoWidth(true);
-        grid.addColumn(row -> row.evm() == null ? "—" : AnalyticsUiLabels.ratio(row.evm().spi()))
+        grid.addColumn(row -> row.evm() == null ? "–" : AnalyticsUiLabels.ratio(row.evm().spi()))
                 .setHeader("SPI").setAutoWidth(true);
-        grid.addColumn(row -> row.forecast() == null ? "—" : AnalyticsUiLabels.money(row.forecast().eac()))
+        grid.addColumn(row -> row.forecast() == null ? "–" : AnalyticsUiLabels.money(row.forecast().eac()))
                 .setHeader("EAC").setAutoWidth(true);
-        grid.addColumn(row -> row.forecast() == null ? "—" : AnalyticsUiLabels.date(row.forecast().estimatedEndDate()))
+        grid.addColumn(row -> row.forecast() == null ? "–" : AnalyticsUiLabels.date(row.forecast().estimatedEndDate()))
                 .setHeader("Прогноз завершения").setAutoWidth(true);
     }
 
     private String amount(ProjectReportEntryResponse row, String field) {
         EarnedValueResponse value = row.evm();
-        if (value == null) return "—";
+        if (value == null) return "–";
         return switch (field) {
             case "bac" -> AnalyticsUiLabels.money(value.bac());
             case "pv" -> AnalyticsUiLabels.money(value.pv());
@@ -127,7 +127,7 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
             case "ac" -> AnalyticsUiLabels.money(value.ac());
             case "cv" -> AnalyticsUiLabels.money(value.cv());
             case "sv" -> AnalyticsUiLabels.money(value.sv());
-            default -> "—";
+            default -> "–";
         };
     }
 
@@ -188,7 +188,7 @@ public class ProjectReportView extends VerticalLayout implements HasUrlParameter
             rowDetails.add(new Paragraph("Прогноз на эту дату не сохранён."));
         } else {
             rowDetails.add(new Paragraph("Продолжительность: "
-                    + (forecast.estimatedDuration() == null ? "—" : forecast.estimatedDuration() + " дн.")
+                    + (forecast.estimatedDuration() == null ? "–" : forecast.estimatedDuration() + " дн.")
                     + "; завершение: " + AnalyticsUiLabels.date(forecast.estimatedEndDate())));
             renderCalculationWarnings("Предупреждения прогноза", forecast.warnings());
         }
