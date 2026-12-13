@@ -30,8 +30,11 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Route(value = "projects/analytics", layout = MainLayout.class)
 @PageTitle("Аналитика проекта | Мониторинг портфеля проектов")
@@ -310,27 +313,78 @@ public class ProjectAnalyticsView extends VerticalLayout implements HasUrlParame
         try {
             PageResponse<EarnedValueResponse> page = evm.history(project.id(), DateRange.all(),
                     PageQuery.of(0, 100, "reportDate,desc"));
-            List<AnalyticsChartSvg.Point> points = page.content() == null ? List.of() : page.content().stream()
+            List<EarnedValueResponse> rows = page.content() == null ? List.of() : page.content().stream()
                     .filter(row -> row.reportDate() != null)
-                    .map(row -> new AnalyticsChartSvg.Point(row.reportDate(), row.pv(), row.ev(), row.ac())).toList();
-            if (points.isEmpty()) {
+                    .sorted(Comparator.comparing(EarnedValueResponse::reportDate)).toList();
+            if (rows.isEmpty()) {
                 trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
                         AnalyticsDashboard.muted("График появится после сохранения первого расчёта EVM.")));
                 return;
             }
+            List<AnalyticsChartSvg.Point> points = rows.stream()
+                    .map(row -> new AnalyticsChartSvg.Point(row.reportDate(), row.pv(), row.ev(), row.ac())).toList();
+            EarnedValueResponse latest = rows.getLast();
+            AnalyticsChartSvg.Projection projection = null;
+            String forecastNote;
+            try {
+                ProjectAnalyticsResponse result = analytics.project(project.id(), latest.reportDate());
+                ForecastResponse forecast = result.forecast();
+                if (forecast == null) {
+                    forecastNote = "Прогноз на последнюю дату не сохранён. Для продолжения графика рассчитайте прогноз на "
+                            + AnalyticsUiLabels.date(latest.reportDate()) + ".";
+                } else if (!latest.equals(result.evm())
+                        || !Objects.equals(latest.id(), forecast.calculationId())
+                        || !Objects.equals(latest.reportDate(), forecast.reportDate())
+                        || !matchesForecast(latest, forecast)) {
+                    forecastNote = "Сохранённый прогноз не соответствует последнему расчёту EVM. "
+                            + "Обновите аналитику или повторите расчёт прогноза на последнюю дату.";
+                } else {
+                    projection = new AnalyticsChartSvg.Projection(latest.reportDate(), latest.plannedEndDate(),
+                            forecast.estimatedEndDate(), latest.bac(), forecast.eac());
+                    forecastNote = AnalyticsChartSvg.hasProjection(points, projection)
+                            ? "Граница — " + AnalyticsUiLabels.date(latest.reportDate())
+                            + ". PV продолжается до плановой даты, EV — до BAC, AC — до EAC на прогнозную дату. "
+                            + "Пунктир показывает линейное приближение между сохранённой и конечной точками, "
+                            + "а не зарегистрированные данные или отдельный ежедневный прогноз. "
+                            + "Недоступные и некорректные для продолжения значения не отображаются."
+                            : "Для последнего расчёта нет доступных будущих точек продолжения графика.";
+                }
+            } catch (RuntimeException error) {
+                forecastNote = "Не удалось загрузить прогноз на последнюю дату. Отображается история EVM.";
+                notifications.error(error);
+            }
             trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
                     AnalyticsDashboard.muted("Денежные единицы · последние " + points.size() + " из "
                             + page.totalElements() + " сохранённых расчётов. Не зависит от выбранной даты и фильтров таблицы."),
-                    AnalyticsDashboard.chart(AnalyticsChartSvg.trend(points),
-                            "Динамика PV, EV и AC по сохранённым отчётным датам"),
-                    AnalyticsDashboard.muted(points.size() == 1
-                            ? "Для линии динамики необходимы расчёты хотя бы за две даты. Сейчас отображается одна точка."
-                            : "Точки соответствуют сохранённым расчётам; отсутствующие значения не заменяются нулями.")));
+                    AnalyticsDashboard.chart(AnalyticsChartSvg.trend(points, projection),
+                            "Динамика PV, EV и AC по сохранённым отчётным датам с продолжением плана и прогноза"),
+                    AnalyticsDashboard.muted("Сплошные линии и заполненные точки — сохранённые расчёты; "
+                            + "отсутствующие значения не заменяются нулями."),
+                    AnalyticsDashboard.muted(forecastNote)));
         } catch (RuntimeException error) {
             trendDetails.add(AnalyticsDashboard.section("Динамика исполнения",
                     AnalyticsDashboard.muted("Не удалось загрузить историю для графика.")));
             notifications.error(error);
         }
+    }
+
+    private static boolean matchesForecast(EarnedValueResponse latest, ForecastResponse forecast) {
+        if (latest.bac() == null) return false;
+        if (forecast.eac() != null && (latest.cpi() == null || latest.cpi().signum() <= 0
+                || latest.bac().divide(latest.cpi(), 2, RoundingMode.HALF_UP).compareTo(forecast.eac()) != 0)) {
+            return false;
+        }
+        if (forecast.estimatedEndDate() != null || forecast.estimatedDuration() != null) {
+            if (latest.spi() == null || latest.spi().signum() <= 0
+                    || latest.plannedStartDate() == null || forecast.plannedDuration() == null
+                    || forecast.estimatedDuration() == null || forecast.estimatedEndDate() == null) return false;
+            BigDecimal expectedDuration = BigDecimal.valueOf(forecast.plannedDuration())
+                    .divide(latest.spi(), 0, RoundingMode.CEILING);
+            return expectedDuration.compareTo(BigDecimal.valueOf(forecast.estimatedDuration())) == 0
+                    && forecast.estimatedEndDate().equals(latest.plannedStartDate()
+                    .plusDays(forecast.estimatedDuration() - 1L));
+        }
+        return true;
     }
 
     private void renderWarnings(EarnedValueResponse evmValue, ForecastResponse forecastValue) {
